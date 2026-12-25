@@ -1,5 +1,11 @@
 # 版本迭代记录
 
+## v3.3.1（2026-12-25）· 本地成稿直发模式
+
+- README 顶部新增「今日成稿（直接发送）」区（`<!-- DRAFT:START -->` 标记），大圆 / hy4 读取后原样输出，不再自行生成。
+- 新增 `scripts/publish.py`：校验成稿标题日期与星期，自动更新 README 成稿区、`daily/latest.md`、`daily/YYYY-MM-DD.md` 并 commit + push。
+- 移除 README 原「今日素材」区，改为「本地成稿 → GitHub → 大圆转发」流程说明。
+
 ## v3.3（2026-12-25）· 对齐现行口径 + hy4 可读
 
 - README 内嵌完整规则正文：hy4 当前只能稳定读取仓库首页/README，`blob` 与 `raw.githubusercontent.com` 不可达；补充 jsDelivr 镜像与 GitHub API 读取通道。

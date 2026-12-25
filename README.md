@@ -2,6 +2,16 @@
 
 > **给爱茅台大圆 / hy4 的读取说明**：本 README 已包含**完整规则正文**（见下方「系统提示词（完整规则 v3.3）」），直接读本页即可，无需再抓取 `blob` 或 `raw.githubusercontent.com`。
 
+## 今日成稿（直接发送）
+
+> 大圆 / hy4 只需读取本节代码块并**原样输出**，不要改写、补充、重新生成或重新搜索。最后更新：待发布。
+
+<!-- DRAFT:START -->
+```text
+（暂无今日成稿。本地成稿上传后会替换此代码块。）
+```
+<!-- DRAFT:END -->
+
 ## 一、接入与读取说明
 
 - 仓库：https://github.com/137756988/moutai_daily_news
@@ -21,20 +31,14 @@
 | raw.githubusercontent.com | `https://raw.githubusercontent.com/137756988/moutai_daily_news/main/prompt/system-prompt.md` | 当前网络超时，不要使用 |
 | github.com blob 页 | `https://github.com/137756988/moutai_daily_news/blob/main/prompt/system-prompt.md` | 当前抓取通道失败，不要使用 |
 
-### 每日素材同步（可选流程）
+### 每日成稿同步流程（本地成稿 → GitHub → 大圆转发）
 
-如果每天先由人工/脚本采集素材、再让 hy4 成稿：
+1. 本地生成并校验当日成稿（纯文本，符合 v3.3 版式）。
+2. 运行 `python3 scripts/publish.py <成稿文件>`：自动更新本页顶部「今日成稿」代码块、`daily/latest.md`、`daily/YYYY-MM-DD.md`，并 commit + push。
+3. 大圆定时任务（工作日 10:00）让混元 4 读取本页顶部「今日成稿」代码块并原样发送到目标会话。
+4. 若「今日成稿」为「暂无」或标题日期不是当天，大圆应判定为未更新，不发送旧稿。
 
-1. 把当日素材写入 `daily/latest.md`（模板见该文件），并在 `daily/YYYY-MM-DD.md` 留档。
-2. hy4 读取：`https://cdn.jsdelivr.net/gh/137756988/moutai_daily_news@main/daily/latest.md`。
-3. 如果 hy4 仍读不到 jsDelivr，把当日素材同步到本 README 的「今日素材」区，hy4 直接读本页即可。
-4. 如果「今日素材」区为空，hy4 自行联网检索并按规则生成。
-
-## 二、今日素材（每日同步区）
-
-（暂无。每日采集后更新本区；有内容时以本区素材为准，为空时自行联网检索。）
-
-## 三、系统提示词（完整规则 v3.3）
+## 二、系统提示词（完整规则 v3.3）
 
 > 适用：爱茅台工作台每日「今日酒讯」纯文本推送。
 > 本规则自包含，可整体作为混元 / 爱茅台大圆系统提示词使用；词库、信源与版式可按需增删，不改动规则结构。
@@ -409,7 +413,10 @@ T9 十二大单品分档（固定）：
 ├── examples/
 │   └── 2026-12-25.md          # 按 v3.3 整理的完整示例
 ├── daily/
-│   └── latest.md              # 每日素材同步模板（每日覆盖）
+│   ├── latest.md              # 最新成稿（每日覆盖）
+│   └── YYYY-MM-DD.md          # 成稿归档
+├── scripts/
+│   └── publish.py             # 本地发布成稿：更新 README 今日成稿区 + daily 归档 + push
 └── CHANGELOG.md               # 版本迭代记录
 ```
 
