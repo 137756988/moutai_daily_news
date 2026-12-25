@@ -1,6 +1,7 @@
 # 今日酒讯 · 每日市场快讯（v3.3）
 
 > **给爱茅台大圆 / hy4 的读取说明**：本 README 已包含**完整规则正文**（见下方「系统提示词（完整规则 v3.3）」），直接读本页即可，无需再抓取 `blob` 或 `raw.githubusercontent.com`。
+> **防缓存**：读取时在仓库地址后加当天日期参数，例如 `https://github.com/137756988/moutai_daily_news?d=20261225`（`d=YYYYMMDD` 每天不同），避免抓到旧版缓存；也可用 `https://github.com/137756988/moutai_daily_news/tree/main`。
 
 ## 今日成稿（直接发送）
 
