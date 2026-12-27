@@ -1,0 +1,5 @@
+🧪 日期替换测试｜2026-12-27｜459C1F96
+
+这一行和标题之间留一个空行。
+https://example.org/verify?path=day&sample=02
+📌 测试结束｜061A0350
