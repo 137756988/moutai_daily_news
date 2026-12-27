@@ -96,20 +96,23 @@ def read_public(url: str, limit: int) -> bytes:
 
 def verify_public(filename: str, expected: bytes) -> None:
     """这里只验证发布机到公开入口。大圆侧需独立试读。"""
-    failures = []
+    matched = 0
+    mismatch = False
     for base in ENDPOINTS:
         url = base + filename
         try:
             if read_public(url, len(expected) + 1) != expected:
-                failures.append(f"{url} 返回内容与本地不一致，请勿转发")
+                mismatch = True
+                print(f"[publish] {url} 返回内容与本地不一致", file=sys.stderr)
             else:
+                matched += 1
                 print(f"[publish] 公开内容一致 {url}")
         except (OSError, HTTPException) as exc:
-            failures.append(f"{url} 无法核对：{exc}")
-    for error in failures:
-        print(f"[publish] {error}", file=sys.stderr)
-    if failures:
-        fail("未通过全部公开入口检查。请用 --verify-only 复查，已推送的内容不会回滚。")
+            print(f"[publish] {url} 无法核对：{exc}", file=sys.stderr)
+    if mismatch or not matched:
+        fail("内容不一致或两个入口均不可用，请勿转发。用 --verify-only 复查，已推送的内容不会回滚。")
+    if matched < len(ENDPOINTS):
+        print("[publish] 警告：仅一个入口核对通过，请使用上方内容一致的地址。", file=sys.stderr)
 
 
 def git(*args: str) -> str:

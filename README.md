@@ -35,7 +35,7 @@ python3 scripts/publish.py 成稿.txt
 - GitHub 原文 `https://raw.githubusercontent.com/137756988/moutai_daily_news/main/daily/YYYY-MM-DD.txt`
 - jsDelivr 备用 `https://cdn.jsdelivr.net/gh/137756988/moutai_daily_news@main/daily/YYYY-MM-DD.txt`
 
-任一入口未通过检查，脚本会报出失败地址并返回非零状态。可运行 `python3 scripts/publish.py 成稿.txt --verify-only` 复查，无需再次提交。脚本不会修改大圆的任务或撤回已推送的文件。
+只有一个入口可用且与本地一致时，脚本会提示使用该地址。如果两个入口均不可用，或任一入口内容与本地不同，脚本会报错并返回非零状态。可运行 `python3 scripts/publish.py 成稿.txt --verify-only` 复查，无需再次提交。脚本不会修改大圆的任务或撤回已推送的文件。
 
 不同日期使用不同文件名，减少跨日缓存影响。同一天替换成稿仍可能读到旧副本，尽量在定稿后一次发布。当天文件缺失、日期不符或内容残缺时，停止转发。定时任务不再依赖仓库首页、查询参数、提交次数或 Markdown 代码围栏。
 

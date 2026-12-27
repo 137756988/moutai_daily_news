@@ -95,6 +95,11 @@ class PublishTests(unittest.TestCase):
             with patch.object(publisher, "urlopen", side_effect=[OSError("offline"), response(expected), response(expected)]):
                 publisher.verify_public(filename, expected)
                 sleep.assert_called_once_with(3)
+            with patch.object(publisher, "urlopen", side_effect=[OSError(), OSError(), response(expected)]):
+                publisher.verify_public(filename, expected)
+            with patch.object(publisher, "urlopen", side_effect=OSError("offline")):
+                with self.assertRaises(SystemExit):
+                    publisher.verify_public(filename, expected)
             for error in (response(expected[:-5]), response(expected + b"stale")):
                 with patch.object(publisher, "urlopen", side_effect=[error, response(expected)]) as get:
                     with self.assertRaises(SystemExit):
