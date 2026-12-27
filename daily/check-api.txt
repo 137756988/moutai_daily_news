@@ -1,0 +1,50 @@
+🧪 公开链接读取测试｜仅供核对｜B2C42504
+
+【🧭 文本检查】
+📈 第一行，保留数字 10:03、123.45、+0.11% 和 -2.50%。
+💰 第二行，保留「引号」、全角标点和英文符号 A/B。
+⚠️ 第三行，检查 emoji、空行与换行。
+📰 第四行，核对下方链接的路径及查询参数。
+🎯 第五行，下面是五组排版样本，不包含真实新闻。
+
+━━━ 一、📈 数字 ━━━
+1. 一串数字的开头和末尾可能有零，例如 0007、1.00、3.040。
+https://example.org/01?day=27&part=1
+2. 时间区间写为 09:45–10:00，日期格式写为 YYYY-MM-DD。
+https://example.org/02
+3. 第一组校验码 23BB6904。
+https://example.org/03
+
+━━━ 二、💰 标点 ━━━
+1. 中文括号内的内容要保持完整（第一段、第二段）。
+https://example.org/04
+2. 「专题 A」与「专题 B」之间保留顿号、逗号和空格。
+https://example.org/05
+3. 第二组校验码 90B934D0。
+https://example.org/06
+
+━━━ 三、⚠️ 换行 ━━━
+1. 本行与下一行之间有一个换行。
+https://example.org/07
+2. 两个板块之间保留一个空白行。
+https://example.org/08
+3. 第三组校验码 9B2CE7E2。
+https://example.org/09
+
+━━━ 四、📰 链接 ━━━
+1. 链接单独成行，保留原始协议、域名和路径。
+https://example.org/10
+2. 这一行用来检查包含问号、等号、连接符的长链接。
+https://example.org/11?group=read-test&number=002&lang=zh-CN
+3. 第四组校验码 E852A5CD。
+https://example.org/12
+
+━━━ 五、🎯 末段 ━━━
+1. 这是第五组中的第一条，检查长文本末尾是否缺行。
+https://example.org/13
+2. 同一个段落里，数字 15 和英文 Fifteen 并列。
+https://example.org/14
+3. 📱 第五组校验码 BACD0540。
+https://example.org/15
+
+📌 读取测试结束｜5EEC0666
