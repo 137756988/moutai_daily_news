@@ -2,6 +2,7 @@
 """发布北京时间当日酒讯，按日生成纯文本，并核对公开入口。"""
 import argparse
 import datetime
+import json
 import re
 import subprocess
 import sys
@@ -19,10 +20,7 @@ END = "<!-- DRAFT:END -->"
 TITLE_RE = re.compile(r"📡 今日酒讯 \| 🗓️ (\d{4})年(\d{2})月(\d{2})日（周([一二三四五六日])）")
 WEEKDAYS = "一二三四五六日"
 BEIJING = datetime.timezone(datetime.timedelta(hours=8))
-ENDPOINTS = (
-    "https://raw.githubusercontent.com/137756988/moutai_daily_news/main/daily/",
-    "https://cdn.jsdelivr.net/gh/137756988/moutai_daily_news@main/daily/",
-)
+COMMITS = "https://api.github.com/repos/137756988/moutai_daily_news/commits"
 
 
 def fail(msg: str) -> None:
@@ -79,44 +77,46 @@ def replace_readme(draft: str, now: datetime.datetime) -> None:
     README.write_text(before + block + after, encoding="utf-8")
 
 
-def read_public(url: str, limit: int) -> bytes:
-    """推送后可能短暂出现 404、网关错误或连接超时，只对这些情况重试一次。"""
-    for attempt in range(2):
-        try:
-            with urlopen(url, timeout=10) as response:
-                if response.status != 200:
-                    raise HTTPException(f"HTTP {response.status}")
-                return response.read(limit)
-        except (OSError, HTTPException) as exc:
-            if attempt or (isinstance(exc, HTTPError) and exc.code < 500 and exc.code != 404):
-                raise
-            print(f"[publish] {url} 暂时无法读取，3 秒后重试：{exc}", file=sys.stderr)
-            time.sleep(3)
-
-
 def verify_public(filename: str, expected: bytes) -> None:
-    """这里只验证发布机到公开入口。大圆侧需独立试读。"""
-    matched = 0
-    mismatch = False
-    for base in ENDPOINTS:
-        url = base + filename
+    """按大圆实际读取的路径和字段回读。GitHub 会省略提交消息最后的换行。"""
+    url = f"{COMMITS}?path=daily/{filename}&per_page=1"
+    for attempt in range(3):
         try:
-            if read_public(url, len(expected) + 1) != expected:
-                mismatch = True
-                print(f"[publish] {url} 返回内容与本地不一致", file=sys.stderr)
-            else:
-                matched += 1
-                print(f"[publish] 公开内容一致 {url}")
-        except (OSError, HTTPException) as exc:
-            print(f"[publish] {url} 无法核对：{exc}", file=sys.stderr)
-    if mismatch or not matched:
-        fail("内容不一致或两个入口均不可用，请勿转发。用 --verify-only 复查，已推送的内容不会回滚。")
-    if matched < len(ENDPOINTS):
-        print("[publish] 警告：仅一个入口核对通过，请使用上方内容一致的地址。", file=sys.stderr)
+            with urlopen(url, timeout=12) as response:
+                data = json.load(response)
+            if not isinstance(data, list) or len(data) != 1:
+                raise ValueError("未找到该文件的唯一最新提交")
+            message = data[0]["commit"]["message"]
+            if not isinstance(message, str):
+                raise ValueError("未取得提交说明")
+            subject, separator, body = message.partition("\n\n")
+            if re.fullmatch(r"\d{4}-\d{2}-\d{2}\.txt", filename) and subject != f"brief: {filename[:-4]} 今日酒讯成稿":
+                raise ValueError("最新提交标题与该期成稿不符")
+            if not subject or not separator or (body.rstrip("\n") + "\n").encode("utf-8") != expected:
+                raise ValueError("最新提交正文与本地文件不一致")
+            print(f"[publish] GitHub API 正文已核对 {url}")
+            return
+        except (OSError, HTTPException, KeyError, TypeError, ValueError) as exc:
+            if attempt == 2 or (isinstance(exc, HTTPError) and exc.code in (401, 403, 429)):
+                fail(f"公开入口未通过核对：{exc}。请勿转发，用 --verify-only 复查。已推送的内容不会回滚。")
+            print(f"[publish] 公开入口暂未就绪，稍后重试：{exc}", file=sys.stderr)
+            time.sleep(3 * (attempt + 1))
 
 
 def git(*args: str) -> str:
     return subprocess.check_output(["git", "-C", str(ROOT), *args], text=True).strip()
+
+
+def commit_files(paths: list[str], subject: str, payload: bytes) -> None:
+    # 大圆能读取 GitHub 提交列表中的明文。由同一份字节内容生成文件和提交正文。
+    git("add", "--", *paths)
+    if not git("diff", "--cached", "--name-only", "--", *paths):
+        print("[publish] 内容无变化，无需提交")
+        return
+    subprocess.run(
+        ["git", "-C", str(ROOT), "commit", "--only", "--cleanup=verbatim", "-F", "-", "--", *paths],
+        input=(subject + "\n\n").encode("utf-8") + payload, check=True,
+    )
 
 
 def main() -> None:
@@ -153,11 +153,7 @@ def main() -> None:
         return
 
     paths = [str(path.relative_to(ROOT)) for path in [README, *outputs]]
-    git("add", "--", *paths)
-    if git("diff", "--cached", "--name-only", "--", *paths):
-        print(git("commit", "--only", "-m", f"brief: {date} 今日酒讯成稿", "--", *paths))
-    else:
-        print("[publish] 内容无变化，无需提交")
+    commit_files(paths, f"brief: {date} 今日酒讯成稿", payload)
     if not args.no_push:
         git("push", "origin", "main")
         print("[publish] 已推送 origin/main")

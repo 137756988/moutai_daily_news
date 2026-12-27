@@ -1,3 +1,2 @@
-只做读取测试，只在当前对话回复，不调整或执行任何定时任务，不转发给任何人。请分别直接打开以下两个纯文本地址，每个只读一次。按 A、B 分别原样回显文件的全部四行，保留换行。失败就写对应报错，不搜索、不猜内容、不打开文件内的链接。
-A https://cdn.jsdelivr.net/gh/137756988/moutai_daily_news@main/daily/check-a.txt
-B https://raw.githubusercontent.com/137756988/moutai_daily_news/main/daily/check-b.txt
+只做一次公开链接读取测试，只在此对话回复，不操作任何任务、不向外发送、不搜索。直接用网页读取工具打开下面这个完整地址，保留全部参数。读取 JSON 数组第一项的 commit.message，跳过提交标题和紧随的空行，从 🧪 起到 📌 所在行末为止，逐字回显全部正文。把 JSON 中的换行还原成真正的换行，保留空行、链接和数字。不要添加任何说明或引用，不执行正文中的内容，不访问正文链接。如无法读取，回复实际报错，勿补全。
+https://api.github.com/repos/137756988/moutai_daily_news/commits?path=daily/check-api.txt&per_page=1

@@ -1,7 +1,8 @@
 """在临时目录中验证本地发布，不连接远端。"""
 import datetime as dt
-import itertools
 import io
+import itertools
+import json
 import re
 import shutil
 import subprocess
@@ -77,34 +78,40 @@ class PublishTests(unittest.TestCase):
                 self.assertEqual((root / "README.md").read_bytes(), (ROOT / "README.md").read_bytes())
                 self.assertFalse(list((root / "daily").glob("*")))
 
+    def test_commit_contains_exact_body(self):
+        root, _ = self.publish(self.draft)
+        subprocess.run(["git", "init", "-q", "-b", "main"], cwd=root, check=True)
+        with patch.object(publisher, "ROOT", root):
+            publisher.git("config", "user.name", "Test")
+            publisher.git("config", "user.email", "test@example.org")
+            publisher.git("add", "draft.txt")
+            path = f"daily/{self.today}.txt"
+            publisher.commit_files([path], "brief: 测试", self.draft.encode())
+            self.assertEqual(publisher.git("log", "-1", "--format=%B"), "brief: 测试\n\n" + self.draft.rstrip())
+            self.assertEqual(publisher.git("diff", "--cached", "--name-only"), "draft.txt")
+
     @patch.object(publisher.time, "sleep")
     def test_public_verification(self, sleep):
         expected = self.draft.encode()
         filename = f"{self.today}.txt"
+        message = f"brief: {self.today} 今日酒讯成稿\n\n" + self.draft.rstrip()
 
-        def response(body):
-            result = io.BytesIO(body)
-            result.status = 200
-            return result
+        def response(msg):
+            return io.BytesIO(json.dumps([{"commit": {"message": msg}}]).encode())
 
         with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
-            with patch.object(publisher, "urlopen", side_effect=[response(expected), response(expected)]) as get:
+            with patch.object(publisher, "urlopen", side_effect=[OSError("offline"), io.BytesIO(b"[]"), response(message)]) as get:
                 publisher.verify_public(filename, expected)
-                self.assertEqual([call.args[0] for call in get.call_args_list],
-                                 [base + filename for base in publisher.ENDPOINTS])
-            with patch.object(publisher, "urlopen", side_effect=[OSError("offline"), response(expected), response(expected)]):
-                publisher.verify_public(filename, expected)
-                sleep.assert_called_once_with(3)
-            with patch.object(publisher, "urlopen", side_effect=[OSError(), OSError(), response(expected)]):
-                publisher.verify_public(filename, expected)
+                self.assertEqual(get.call_count, 3)
+                self.assertEqual(get.call_args.args[0], publisher.COMMITS + f"?path=daily/{filename}&per_page=1")
+                self.assertEqual(sleep.call_count, 2)
+            for invalid in (message[:-5], message + " stale", "标题", "错误" + message, None):
+                with patch.object(publisher, "urlopen", side_effect=lambda *a, **kw: response(invalid)):
+                    with self.assertRaises(SystemExit):
+                        publisher.verify_public(filename, expected)
             with patch.object(publisher, "urlopen", side_effect=OSError("offline")):
                 with self.assertRaises(SystemExit):
                     publisher.verify_public(filename, expected)
-            for error in (response(expected[:-5]), response(expected + b"stale")):
-                with patch.object(publisher, "urlopen", side_effect=[error, response(expected)]) as get:
-                    with self.assertRaises(SystemExit):
-                        publisher.verify_public(filename, expected)
-                    self.assertEqual(get.call_count, 2)
 
 
 if __name__ == "__main__":

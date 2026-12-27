@@ -1,6 +1,6 @@
 # 今日酒讯 · 每日市场快讯（v3.3）
 
-> 本地写稿，大圆混元 4 按北京时间读取 `daily/YYYY-MM-DD.txt` 并原样转发。下方的成稿区供人工核对，完整规则供本地写稿使用。
+> 本地写稿，大圆混元 4 按北京时间从 GitHub API 读取当天文件的提交说明，并原样转发其中的成稿。下方的成稿区供人工核对，完整规则供本地写稿使用。
 >
 > [普通对话试读提示词](prompt/hy4-check.txt) · [定时转发提示词](prompt/hy4-forward.txt) · [写稿规则](prompt/system-prompt.md)
 
@@ -16,28 +16,29 @@
 
 ## 一、接入与读取说明
 
-### 先验证大圆能否读到文件
+大圆 Hy4 已在普通对话中读通 [GitHub 提交记录接口](https://api.github.com/repos/137756988/moutai_daily_news/commits?path=daily/check-api.txt&per_page=1)。此前仓库首页返回过旧版，GitHub 文件页、原文和 jsDelivr 均未稳定读到正文。新版转发提示词只使用提交记录接口。
 
-1. 在大圆普通对话中粘贴 [试读提示词](prompt/hy4-check.txt)。两份测试文件都没有酒讯标题，不会通过正式校验。
-2. 逐行对照 [A 原文](daily/check-a.txt) 和 [B 原文](daily/check-b.txt)，检查首尾校验码、中文、emoji、换行和链接。不要把原文或校验码贴给模型。
-3. 至少有一个入口能完整回显后，再使用 [定时转发提示词](prompt/hy4-forward.txt)。可把通过试读的入口放在前面。若两者都失败，保留原任务设置，核对大圆允许抓取的域名与文件类型。普通对话通过后，仍应在正式推送前用当天成稿预览一次，确认长文无截断。
+### 大圆接入
+
+1. 在普通对话中粘贴 [试读提示词](prompt/hy4-check.txt)。对照 [测试原文](daily/check-api.txt) 核对开头、五组校验码、末行和 15 个链接。测试地址一直保留，试读不需要真实成稿。
+2. 将 [定时转发提示词](prompt/hy4-forward.txt) 全文用于已有任务，保留原有工作日 10:00 的时间与接收人。仓库更新不会自动修改大圆配置。
+3. Hy4 按北京时间替换下方地址中的日期。接口只查该日文件的最近一次提交，取第一项的 `commit.message`，略过第一行提交标题和空行后就是成稿。数组为空、日期不符、正文缺失或截断时跳过推送。
+
+```text
+https://api.github.com/repos/137756988/moutai_daily_news/commits?path=daily/YYYY-MM-DD.txt&per_page=1
+```
 
 ### 工作日发布
 
-在本地按 [五板块规则](prompt/system-prompt.md) 准备并核实可公开的纯文本成稿。工作日 10:00 转发前，进入本仓库执行下方命令，将文件名替换为实际路径。
+在本地按 [五板块规则](prompt/system-prompt.md) 准备并核实成稿。文件和提交说明都会公开，勿含内部信息。工作日 10:00 转发前，进入仓库执行下方命令，将文件名替换为实际路径。
 
 ```sh
 python3 scripts/publish.py 成稿.txt
 ```
 
-脚本按北京时间检查日期、星期、版式和截止行，把成稿写入 `daily/YYYY-MM-DD.txt`，同时更新本页、`daily/latest.md` 与同日 Markdown 归档。推送到 `main` 后，脚本回读以下两个公开地址，逐字节比对成稿。
+脚本核对北京时间日期、星期、五行研判、五板块条数及末行，将同一份纯文本写入 `daily/YYYY-MM-DD.txt` 和 Git 提交说明，并更新 README、`daily/latest.md` 和同日 Markdown 归档。提交说明首行固定为 `brief: YYYY-MM-DD 今日酒讯成稿`，空一行后写正文。不要单独手改日期文件再提交，否则提交说明将缺少成稿。
 
-- GitHub 原文 `https://raw.githubusercontent.com/137756988/moutai_daily_news/main/daily/YYYY-MM-DD.txt`
-- jsDelivr 备用 `https://cdn.jsdelivr.net/gh/137756988/moutai_daily_news@main/daily/YYYY-MM-DD.txt`
-
-只有一个入口可用且与本地一致时，脚本会提示使用该地址。如果两个入口均不可用，或任一入口内容与本地不同，脚本会报错并返回非零状态。可运行 `python3 scripts/publish.py 成稿.txt --verify-only` 复查，无需再次提交。脚本不会修改大圆的任务或撤回已推送的文件。
-
-不同日期使用不同文件名，减少跨日缓存影响。同一天替换成稿仍可能读到旧副本，尽量在定稿后一次发布。当天文件缺失、日期不符或内容残缺时，停止转发。定时任务不再依赖仓库首页、查询参数、提交次数或 Markdown 代码围栏。
+推送到 `main` 后，脚本通过上面的接口回读提交正文并与本地逐字节核对。若检查失败，运行 `python3 scripts/publish.py 成稿.txt --verify-only` 复查。已推送的内容不会自动撤回，脚本也无法阻止独立运行的大圆定时任务。同一天改稿仍可能命中旧缓存，尽量在定稿后一次发布。
 
 ## 二、系统提示词（完整规则 v3.3）
 
@@ -416,8 +417,9 @@ T9 十二大单品分档（固定）：
 ├── examples/
 │   └── 2026-12-25.md          # 按 v3.3 整理的完整示例
 ├── daily/
-│   ├── check-a.txt / check-b.txt  # 独立测试文件
-│   ├── YYYY-MM-DD.txt         # 大圆按日期读取的纯文本成稿
+│   ├── check-api.txt          # 提交记录接口试读样本
+│   ├── check-*.txt            # 读取与日期替换试验
+│   ├── YYYY-MM-DD.txt         # 每日成稿，与提交正文一致
 │   ├── latest.md              # 最新成稿副本（每日覆盖）
 │   └── YYYY-MM-DD.md          # 成稿归档
 ├── scripts/
