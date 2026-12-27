@@ -1,0 +1,3 @@
+只做读取测试，只在当前对话回复，不调整或执行任何定时任务，不转发给任何人。请分别直接打开以下两个纯文本地址，每个只读一次。按 A、B 分别原样回显文件的全部四行，保留换行。失败就写对应报错，不搜索、不猜内容、不打开文件内的链接。
+A https://cdn.jsdelivr.net/gh/137756988/moutai_daily_news@main/daily/check-a.txt
+B https://raw.githubusercontent.com/137756988/moutai_daily_news/main/daily/check-b.txt

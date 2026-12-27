@@ -1,11 +1,12 @@
 # 今日酒讯 · 每日市场快讯（v3.3）
 
-> **给爱茅台大圆 / hy4 的读取说明**：本 README 已包含**完整规则正文**（见下方「系统提示词（完整规则 v3.3）」），直接读本页即可，无需再抓取 `blob` 或 `raw.githubusercontent.com`。
-> **防缓存**：读取时在仓库地址后加当天日期参数，例如 `https://github.com/137756988/moutai_daily_news?d=20261225`（`d=YYYYMMDD` 每天不同），避免抓到旧版缓存；也可用 `https://github.com/137756988/moutai_daily_news/tree/main`。
+> 本地写稿，大圆混元 4 按北京时间读取 `daily/YYYY-MM-DD.txt` 并原样转发。下方的成稿区供人工核对，完整规则供本地写稿使用。
+>
+> [普通对话试读提示词](prompt/hy4-check.txt) · [定时转发提示词](prompt/hy4-forward.txt) · [写稿规则](prompt/system-prompt.md)
 
 ## 今日成稿（直接发送）
 
-> 大圆 / hy4 只需读取本节代码块并**原样输出**，不要改写、补充、重新生成或重新搜索。最后更新：待发布。
+> 本节保留为人工核对副本。最后更新：待发布。
 
 <!-- DRAFT:START -->
 ```text
@@ -15,29 +16,28 @@
 
 ## 一、接入与读取说明
 
-- 仓库：https://github.com/137756988/moutai_daily_news
-- 当前版本：**v3.3（五板块，2026-12-25）**
-- 默认分支：`main`
-- 输出载体：企业微信纯文本消息（不使用 Markdown 渲染语法）
-- 定时触发建议：工作日 **09:30–10:00**（酒价约 9 点前后更新，A 股开盘后盘中数据可用）
-- 接收会话：领导所在会话或专门群
+### 先验证大圆能否读到文件
 
-### 规则文件读取通道
+1. 在大圆普通对话中粘贴 [试读提示词](prompt/hy4-check.txt)。两份测试文件都没有酒讯标题，不会通过正式校验。
+2. 逐行对照 [A 原文](daily/check-a.txt) 和 [B 原文](daily/check-b.txt)，检查首尾校验码、中文、emoji、换行和链接。不要把原文或校验码贴给模型。
+3. 至少有一个入口能完整回显后，再使用 [定时转发提示词](prompt/hy4-forward.txt)。可把通过试读的入口放在前面。若两者都失败，保留原任务设置，核对大圆允许抓取的域名与文件类型。普通对话通过后，仍应在正式推送前用当天成稿预览一次，确认长文无截断。
 
-| 通道 | 地址 | 状态 |
-| --- | --- | --- |
-| README（首选） | 本页 | 可直接读取 |
-| jsDelivr 镜像 | `https://cdn.jsdelivr.net/gh/137756988/moutai_daily_news@main/prompt/system-prompt.md` | 已验证 HTTP 200 |
-| GitHub API | `https://api.github.com/repos/137756988/moutai_daily_news/contents/prompt/system-prompt.md` | 已验证 HTTP 200（返回 base64 JSON） |
-| raw.githubusercontent.com | `https://raw.githubusercontent.com/137756988/moutai_daily_news/main/prompt/system-prompt.md` | 当前网络超时，不要使用 |
-| github.com blob 页 | `https://github.com/137756988/moutai_daily_news/blob/main/prompt/system-prompt.md` | 当前抓取通道失败，不要使用 |
+### 工作日发布
 
-### 每日成稿同步流程（本地成稿 → GitHub → 大圆转发）
+在本地按 [五板块规则](prompt/system-prompt.md) 准备并核实可公开的纯文本成稿。工作日 10:00 转发前，进入本仓库执行下方命令，将文件名替换为实际路径。
 
-1. 本地生成并校验当日成稿（纯文本，符合 v3.3 版式）。
-2. 运行 `python3 scripts/publish.py <成稿文件>`：自动更新本页顶部「今日成稿」代码块、`daily/latest.md`、`daily/YYYY-MM-DD.md`，并 commit + push。
-3. 大圆定时任务（工作日 10:00）让混元 4 读取本页顶部「今日成稿」代码块并原样发送到目标会话。
-4. 若「今日成稿」为「暂无」或标题日期不是当天，大圆应判定为未更新，不发送旧稿。
+```sh
+python3 scripts/publish.py 成稿.txt
+```
+
+脚本按北京时间检查日期、星期、版式和截止行，把成稿写入 `daily/YYYY-MM-DD.txt`，同时更新本页、`daily/latest.md` 与同日 Markdown 归档。推送到 `main` 后，脚本回读以下两个公开地址，逐字节比对成稿。
+
+- GitHub 原文 `https://raw.githubusercontent.com/137756988/moutai_daily_news/main/daily/YYYY-MM-DD.txt`
+- jsDelivr 备用 `https://cdn.jsdelivr.net/gh/137756988/moutai_daily_news@main/daily/YYYY-MM-DD.txt`
+
+任一入口未通过检查，脚本会报出失败地址并返回非零状态。可运行 `python3 scripts/publish.py 成稿.txt --verify-only` 复查，无需再次提交。脚本不会修改大圆的任务或撤回已推送的文件。
+
+不同日期使用不同文件名，减少跨日缓存影响。同一天替换成稿仍可能读到旧副本，尽量在定稿后一次发布。当天文件缺失、日期不符或内容残缺时，停止转发。定时任务不再依赖仓库首页、查询参数、提交次数或 Markdown 代码围栏。
 
 ## 二、系统提示词（完整规则 v3.3）
 
@@ -403,9 +403,11 @@ T9 十二大单品分档（固定）：
 
 ```
 .
-├── README.md                  # 本页：接入说明 + 完整规则（hy4 直接读）
+├── README.md                  # 人工核对副本、接入说明与写稿规则
 ├── prompt/
-│   └── system-prompt.md       # 完整规则副本（供 jsDelivr / 直接粘贴）
+│   ├── hy4-check.txt          # 大圆普通对话试读
+│   ├── hy4-forward.txt        # 大圆定时转发
+│   └── system-prompt.md       # 本地写稿规则
 ├── config/
 │   ├── keywords.md            # 词库
 │   └── sources.md             # 固定公开页与信源规则
@@ -414,10 +416,14 @@ T9 十二大单品分档（固定）：
 ├── examples/
 │   └── 2026-12-25.md          # 按 v3.3 整理的完整示例
 ├── daily/
-│   ├── latest.md              # 最新成稿（每日覆盖）
+│   ├── check-a.txt / check-b.txt  # 独立测试文件
+│   ├── YYYY-MM-DD.txt         # 大圆按日期读取的纯文本成稿
+│   ├── latest.md              # 最新成稿副本（每日覆盖）
 │   └── YYYY-MM-DD.md          # 成稿归档
 ├── scripts/
-│   └── publish.py             # 本地发布成稿：更新 README 今日成稿区 + daily 归档 + push
+│   └── publish.py             # 校验、发布并回读公开文件
+├── tests/
+│   └── test_publish.py        # 离线发布测试
 └── CHANGELOG.md               # 版本迭代记录
 ```
 
