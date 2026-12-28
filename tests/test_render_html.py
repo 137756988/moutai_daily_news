@@ -26,8 +26,11 @@ class HtmlTests(unittest.TestCase):
         self.assertEqual(output.count('<section class="section"'), 5)
         self.assertIn("12月25日收盘", output)
         self.assertIn("09:18 更新", output)
-        self.assertIn("10,419", output)
-        self.assertIn("-26 元", output)
+        self.assertIn('<dl class="stats s3">', output)
+        self.assertEqual(output.count('<dt>'), 3)
+        self.assertIn('4<small>涨</small>', output)
+        self.assertIn('8<small>跌</small>', output)
+        self.assertNotRegex(output, r"合计|总价|各一瓶|10,?419|下跌26元|-26 元")
         raw = re.search(r'<textarea readonly id="original">(.*?)</textarea>', output, re.S)[1]
         self.assertEqual(html.unescape(raw), self.text)
         links = re.findall(r'<a class="source" href="([^"]+)"[^>]*>.*?<span>(.*?)</span></a>', output)
@@ -36,12 +39,12 @@ class HtmlTests(unittest.TestCase):
         self.assertNotRegex(output, r'<(?:script|img|iframe)\b[^>]* src=')
 
     def test_missing_or_conflicting_data(self):
-        broken = self.text.replace('合计10419元', '合计999元').replace('12月25日收盘，', '12月24日收盘，', 1)
+        broken = self.text.replace('四涨八跌', '三涨九跌').replace('12月25日收盘，', '12月24日收盘，', 1)
         result = render(broken)
         self.assertNotIn('<figure', result)
         self.assertNotIn('<dl class="stats', result)
         self.assertEqual(result.count('class="source"'), 15)
-        self.assertIn("合计999元", result)
+        self.assertIn("三涨九跌", result)
 
     def test_escape_and_missing_link(self):
         trap = '</textarea><script>alert(1)</script>'

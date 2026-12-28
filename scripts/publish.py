@@ -71,6 +71,12 @@ def validate(draft: str, today: datetime.date) -> None:
             or any(not line.startswith(prefix) or not line[len(prefix):].strip()
                    for prefix, line in zip(prefixes, summary[1:]))):
         fail("请按模板保留今日AI研判标题及五行研判")
+    # 只检查酒价研判和正文，避免将其他新闻的原始统计或网址误判为酒价合计。
+    for line in [summary[2], *lines[positions[1]+1:positions[2]]]:
+        compact = "".join(line.split())
+        if not compact.startswith(("https://", "http://")) and re.search(
+                r"合计|总计|总价|总额|加总|各(?:取|买)?[一1]瓶|(?:[款档]|单品|高端|中端)共(?:上?涨|下?跌|计)\d+元", compact):
+            fail("酒价只列单品价格和涨跌分布，请删除整体或分档合计")
     urls = [line.strip() for line in lines if line.strip().startswith(("http://", "https://"))]
     if len(urls) != len(set(urls)):
         fail("正文中有重复来源链接")

@@ -25,10 +25,6 @@ _PRICE = (
     r"(?:[上下]?([涨跌])([0-9]+)元至([0-9]+)元|持平于([0-9]+)元|"
     r"([0-9]+)元\((持平|[+-][0-9]+)元?\))"
 )
-_TOTAL = re.compile(
-    r"(?:合计|总价|总额)(?:为|达|报|:)?([0-9,]+)元"
-    r"(?:[,;(]?(?:较昨日|比昨日|较前日|较昨天|较上一日|与昨日相比,?)?(?:[上下]?([涨跌+-])([0-9]+)元|(持平)))?"
-)
 
 
 def price_rows(items: list[str]) -> list[tuple[str, str, int, int]]:
@@ -50,13 +46,6 @@ def price_rows(items: list[str]) -> list[tuple[str, str, int, int]]:
                 return []
             rows.append((tier, name, value, delta))
 
-    for total, sign, amount, flat in _TOTAL.findall(text):
-        if total.replace(",", "") != str(sum(row[2] for row in rows)):
-            return []
-        if sign or flat:
-            stated = 0 if flat else _delta(sign, int(amount))
-            if stated != sum(row[3] for row in rows):
-                return []
     count = r"([一二三四五六七八九十零0-9]+)"
     counts = re.search(rf"{count}涨{count}跌(?:{count}平)?", text)
     if counts:

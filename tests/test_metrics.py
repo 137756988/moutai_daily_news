@@ -31,7 +31,7 @@ class MetricsTest(unittest.TestCase):
         self.assertEqual(rows[-1], ("中端", "青花汾20", 374, 0))
 
     def test_incomplete_or_conflicting(self):
-        for old, new in [("10419", "10420"), ("下跌26", "上涨26"), ("四涨八跌", "五涨七跌"),
+        for old, new in [("四涨八跌", "五涨七跌"),
                          ("跌1元至1752元", "1752元"), ("飞天茅台", "精品茅台")]:
             with self.subTest(new=new):
                 self.assertEqual(price_rows([PRICES[0].replace(old, new), PRICES[1],

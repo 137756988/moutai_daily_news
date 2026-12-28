@@ -90,6 +90,9 @@ class PublishTests(unittest.TestCase):
     def test_rejects_before_writing(self):
         weekday = self.today.weekday()
         bad = {
+            "研判含分档总价": self.draft.replace("今日酒价方面，", "今日酒价方面，高端总价跌5元。"),
+            "正文含合计": self.draft.replace("第4条内容。", "12款单品合计10000元。"),
+            "正文含合计变动": self.draft.replace("第5条内容。", "次高端4款共跌12元。"),
             "旧稿": make_draft(self.today - dt.timedelta(days=1)),
             "星期不符": self.draft.replace(f"周{WEEK[weekday]}", f"周{WEEK[(weekday+1)%7]}"),
             "缺一行研判": re.sub(r"📈 股市方面，.*\n", "", self.draft),

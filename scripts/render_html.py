@@ -76,16 +76,12 @@ def quote_tiles(stocks, prices, items, close_date):
         tiles.append((f"{name} · {close_date}", f"{float(found[1]):,.2f}", unit,
                       f"{rate:+.2f}%" if rate else "持平", sign(rate)))
     if prices:
-        total = sum(p for _, _, p, _ in prices)
-        delta = sum(d for _, _, _, d in prices)
         up = sum(d > 0 for *_, d in prices)
         down = sum(d < 0 for *_, d in prices)
-        tiles.append(("12 款单品合计 · 各一瓶", f"{total:,}", "元",
-                      f"{delta:+} 元" if delta else "持平", sign(delta)))
         counts = "".join(f'<span class="{cls}">{n}<small>{tag}</small></span>'
                          for n, cls, tag in [(up, "rise", "涨"), (down, "fall", "跌"),
                                               (12-up-down, "flat", "平")])
-        tiles.append(("单品涨跌分布 · 较昨日", counts, "", "", "breadth"))
+        tiles.append(("12 款单品涨跌 · 较昨日", counts, "", "", "breadth"))
     if not tiles:
         return ""
     chunks = []
