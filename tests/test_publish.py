@@ -58,6 +58,15 @@ class PublishTests(unittest.TestCase):
         readme = (root / "README.md").read_text(encoding="utf-8")
         self.assertIn("<!-- DRAFT:START -->\n```text\n" + self.draft + "```\n<!-- DRAFT:END -->", readme)
 
+    def test_plain_and_legacy_headings_preserve_original(self):
+        plain = self.draft.replace("\ufe0f", "")
+        legacy = re.sub(r"^([一二三四五]、.+)$", r"━━━ \1 ━━━", self.draft, flags=re.M)
+        for draft in (plain, legacy):
+            with self.subTest(header=draft.splitlines()[9]):
+                root, result = self.publish(draft)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual((root / "daily/latest.md").read_bytes(), draft.encode())
+
     def test_rejects_before_writing(self):
         weekday = self.today.weekday()
         bad = {
@@ -66,7 +75,9 @@ class PublishTests(unittest.TestCase):
             "缺一行研判": re.sub(r"📈 股市方面，.*\n", "", self.draft),
             "缺末条": re.sub(r"3\. 📱 .*\n", "", self.draft),
             "截止日期错误": self.draft.replace(str(self.today), "2001-01-01"),
-            "缺第三板块": re.sub(r"━━━ 三、.*?(?=━━━ 四、)", "", self.draft, flags=re.S),
+            "缺第三板块": re.sub(r"三、.*?(?=四、)", "", self.draft, flags=re.S),
+            "板块错序": self.draft.replace("一、📈", "二、📈"),
+            "链接重复": self.draft.replace("example.org/2?", "example.org/1?"),
             "末行截断": self.draft.rstrip()[:-3],
             "链接占位": re.sub(r"https://\S+", "<原始URL>", self.draft, count=1),
         }

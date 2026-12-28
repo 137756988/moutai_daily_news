@@ -17,7 +17,7 @@ README = ROOT / "README.md"
 DAILY = ROOT / "daily"
 START = "<!-- DRAFT:START -->"
 END = "<!-- DRAFT:END -->"
-TITLE_RE = re.compile(r"📡 今日酒讯 \| 🗓️ (\d{4})年(\d{2})月(\d{2})日（周([一二三四五六日])）")
+TITLE_RE = re.compile(r"📡 今日酒讯 \| 🗓 (\d{4})年(\d{2})月(\d{2})日（周([一二三四五六日])）")
 WEEKDAYS = "一二三四五六日"
 BEIJING = datetime.timezone(datetime.timedelta(hours=8))
 COMMITS = "https://api.github.com/repos/137756988/moutai_daily_news/commits"
@@ -28,8 +28,14 @@ def fail(msg: str) -> None:
     sys.exit(1)
 
 
+def validation_lines(text: str) -> list[str]:
+    # 仅在校验副本中兼容 emoji 显示差异和旧版标题分隔线，发布仍使用原文。
+    return [re.sub(r"^━━━ ([一二三四五]、.+) ━━━$", r"\1", line)
+            for line in text.replace("\ufe0f", "").splitlines()]
+
+
 def validate(draft: str, today: datetime.date) -> None:
-    lines = draft.splitlines()
+    lines = validation_lines(draft)
     if not lines:
         fail("成稿为空")
     m = TITLE_RE.fullmatch(lines[0])
@@ -46,9 +52,10 @@ def validate(draft: str, today: datetime.date) -> None:
     if any(s in draft for s in ("```", START, END, "<原始URL>", "HH:MM", "<第1行：", "暂无今日成稿")):
         fail("成稿含占位文字、代码围栏或 README 控制标记")
 
-    template = (ROOT / "template/layout.txt").read_text(encoding="utf-8").splitlines()
-    headings = [line for line in template if line.startswith("━━━")]
-    positions = [i for i, line in enumerate(lines) if line.startswith("━━━")]
+    template = validation_lines((ROOT / "template/layout.txt").read_text(encoding="utf-8"))
+    heading = re.compile(r"^[一二三四五]、")
+    headings = [line for line in template if heading.match(line)]
+    positions = [i for i, line in enumerate(lines) if heading.match(line) or line.startswith("━━━")]
     if len(headings) != 5 or [lines[i] for i in positions] != headings:
         fail("五个板块的标题或顺序与 template/layout.txt 不符")
     summary = [line for line in lines[1:positions[0]] if line.strip()]
@@ -57,6 +64,9 @@ def validate(draft: str, today: datetime.date) -> None:
             or any(not line.startswith(prefix) or not line[len(prefix):].strip()
                    for prefix, line in zip(prefixes, summary[1:]))):
         fail("请按模板保留今日AI研判标题及五行研判")
+    urls = [line.strip() for line in lines if line.strip().startswith(("http://", "https://"))]
+    if len(urls) != len(set(urls)):
+        fail("正文中有重复来源链接")
     for start, end in zip(positions, positions[1:] + [len(lines) - 1]):
         numbers = [match[1] for line in lines[start + 1:end]
                    if (match := re.match(r"^(\d+)\.\s+\S", line))]
