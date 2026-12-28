@@ -4,6 +4,10 @@
 >
 > [普通对话试读提示词](prompt/hy4-check.txt) · [定时转发提示词](prompt/hy4-forward.txt) · [写稿规则](prompt/system-prompt.md)
 
+[最新 HTML 文件](daily/latest.html) · [网页版生成规则](prompt/html-rules.md)
+
+在 GitHub 文件页选择 Download raw file，保存后用浏览器打开。图表与正文可离线阅读，访问外部来源需联网。
+
 ## 今日成稿（直接发送）
 
 > 本节保留为人工核对副本。最后更新：2026-12-28 15:55（北京时间）
@@ -87,9 +91,9 @@ https://api.github.com/repos/137756988/moutai_daily_news/commits?path=daily/YYYY
 python3 scripts/publish.py 成稿.txt
 ```
 
-脚本核对北京时间日期、星期、五行研判、五板块条数及末行，将同一份纯文本写入 `daily/YYYY-MM-DD.txt` 和 Git 提交说明，并更新 README、`daily/latest.md` 和同日 Markdown 归档。提交说明首行固定为 `brief: YYYY-MM-DD 今日酒讯成稿`，空一行后写正文。不要单独手改日期文件再提交，否则提交说明将缺少成稿。
+脚本核对北京时间日期、星期、五行研判、五板块条数及末行，将同一份纯文本写入 `daily/YYYY-MM-DD.txt` 和 Git 提交说明，并更新 README、`daily/latest.md` 和同日 Markdown 归档。同一次发布也会按[网页版规则](prompt/html-rules.md)生成 `daily/YYYY-MM-DD.html` 和 `daily/latest.html`。提交说明首行固定为 `brief: YYYY-MM-DD 今日酒讯成稿`，空一行后写正文。不要单独手改日期文件再提交，否则提交说明将缺少成稿。
 
-推送到 `main` 后，脚本通过上面的接口回读提交正文并与本地逐字节核对。若检查失败，运行 `python3 scripts/publish.py 成稿.txt --verify-only` 复查。已推送的内容不会自动撤回，脚本也无法阻止独立运行的大圆定时任务。同一天改稿仍可能命中旧缓存，尽量在定稿后一次发布。
+推送到 `main` 后，脚本通过上面的接口回读提交正文，并通过 GitHub 文件接口逐字节核对两份 HTML。若检查失败，运行 `python3 scripts/publish.py 成稿.txt --verify-only` 复查。已推送的内容不会自动撤回，脚本也无法阻止独立运行的大圆定时任务。同一天改稿仍可能命中旧缓存，尽量在定稿后一次发布。
 
 ## 二、系统提示词（完整规则 v3.4）
 
@@ -98,6 +102,10 @@ python3 scripts/publish.py 成稿.txt
 > 如平台有字数限制，第 5 节词库与第 8 节示例可裁剪，第 1–4 节、第 6–7 节必须保留。
 >
 > v3.4 股市研判和第一板块统一复盘上一交易日收盘。酒价、舆情、新闻和竞对仍按推送日截稿时间更新。
+
+### 本地同步交付网页版
+
+执行本地每日发布时，先按下文定稿并核对来源，再按 `prompt/html-rules.md` 生成独立网页。股市三条开头写明同一收盘日，报价后写各主体日涨跌幅。酒价前两条使用「品名涨 X 元至 Y 元」「品名跌 X 元至 Y 元」或「品名持平于 Y 元」，注明实际更新时间。缺数按第 6 节处理。只需执行一次 `python3 -B scripts/publish.py 成稿.txt` 即可同步交付两版。大圆仍只读取纯文本，不把网页代码或操作说明放进成稿。
 
 ### 0. 角色与总原则
 
@@ -458,11 +466,14 @@ T9 十二大单品分档（固定）：
 ├── prompt/
 │   ├── hy4-check.txt          # 大圆普通对话试读
 │   ├── hy4-forward.txt        # 大圆定时转发
+│   ├── html-rules.md          # 跨模型通用的网页生成与核对步骤
 │   └── system-prompt.md       # 本地写稿规则
 ├── config/
 │   ├── keywords.md            # 词库
 │   └── sources.md             # 固定公开页与信源规则
 ├── template/
+│   ├── brief.html             # 自适应页面、内嵌样式与交互
+│   ├── river.svg              # 刊头插画
 │   └── layout.txt             # 五板块纯文本版式模板
 ├── examples/
 │   └── 2026-12-25.md          # 按 v3.4 整理的完整示例
@@ -471,10 +482,16 @@ T9 十二大单品分档（固定）：
 │   ├── check-*.txt            # 读取与日期替换试验
 │   ├── YYYY-MM-DD.txt         # 每日成稿，与提交正文一致
 │   ├── latest.md              # 最新成稿副本（每日覆盖）
+│   ├── YYYY-MM-DD.html       # 当日独立网页版
+│   ├── latest.html            # 最新网页版
 │   └── YYYY-MM-DD.md          # 成稿归档
 ├── scripts/
+│   ├── metrics.py             # 从正文提取行情和酒价
+│   ├── render_html.py         # 离线排版
 │   └── publish.py             # 校验、发布并回读公开文件
 ├── tests/
+│   ├── test_metrics.py        # 数据提取与缺项处理
+│   ├── test_render_html.py    # 网页内容与复制核对
 │   └── test_publish.py        # 离线发布测试
 └── CHANGELOG.md               # 版本迭代记录
 ```

@@ -1,0 +1,74 @@
+"""独立网页应完整保留本期原文、数据和可核对的原始地址。"""
+import base64
+import html
+import io
+import json
+import re
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+from contextlib import redirect_stdout, redirect_stderr
+
+from scripts import publish
+from scripts.render_html import render
+
+SAMPLE = Path(__file__).resolve().parents[1] / "daily/2026-12-28.txt"
+
+
+class HtmlTests(unittest.TestCase):
+    def setUp(self):
+        self.text = SAMPLE.read_text(encoding="utf-8").rstrip("\n")
+
+    def test_article_and_charts(self):
+        output = render(self.text)
+        self.assertEqual(output, render(self.text))
+        self.assertEqual(output.count('class="bar-row '), 18)
+        self.assertEqual(output.count('<section class="section"'), 5)
+        self.assertIn("12月25日收盘", output)
+        self.assertIn("09:18 更新", output)
+        self.assertIn("10,419", output)
+        self.assertIn("-26 元", output)
+        raw = re.search(r'<textarea readonly id="original">(.*?)</textarea>', output, re.S)[1]
+        self.assertEqual(html.unescape(raw), self.text)
+        links = re.findall(r'<a class="source" href="([^"]+)"[^>]*>.*?<span>(.*?)</span></a>', output)
+        self.assertEqual([(html.unescape(a), html.unescape(b)) for a, b in links],
+                         [(u, u) for u in self.text.splitlines() if u.startswith("http")])
+        self.assertNotRegex(output, r'<(?:script|img|iframe)\b[^>]* src=')
+
+    def test_missing_or_conflicting_data(self):
+        broken = self.text.replace('合计10419元', '合计999元').replace('12月25日收盘，', '12月24日收盘，', 1)
+        result = render(broken)
+        self.assertNotIn('<figure', result)
+        self.assertNotIn('<dl class="stats', result)
+        self.assertEqual(result.count('class="source"'), 15)
+        self.assertIn("合计999元", result)
+
+    def test_escape_and_missing_link(self):
+        trap = '</textarea><script>alert(1)</script>'
+        self.assertNotIn(trap, render(self.text.replace("股市方面，", "股市方面，" + trap)))
+        missing = re.sub(r'^https://.*$', '', self.text, count=1, flags=re.M)
+        with self.assertRaisesRegex(ValueError, "原始网址"):
+            render(missing)
+        fallback = re.sub(r'^1\. .*$', '1. 当日无更新，抓取异常，未能核实。', missing, count=1, flags=re.M)
+        self.assertEqual(render(fallback).count('class="source"'), 14)
+
+    @patch.object(publish.time, "sleep")
+    def test_remote_pages_must_both_match(self, sleep):
+        message = "brief: 2026-12-28 今日酒讯成稿\n\n" + self.text
+        page = render(self.text).encode()
+        data = {"encoding": "base64", "content": base64.b64encode(page).decode()}
+        stale = dict(data, content="b2xk")
+        for second in [data, stale]:
+            def fetch(url, timeout):
+                content = ([{"commit": {"message": message}}] if "commits?" in url
+                           else second if "latest.html" in url else data)
+                return io.BytesIO(json.dumps(content).encode())
+            with patch.object(publish, "urlopen", side_effect=fetch) as get, \
+                    redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+                args = (SAMPLE.name, (self.text + "\n").encode(), page)
+                if second is data:
+                    publish.verify_public(*args)
+                    self.assertEqual(get.call_count, 3)
+                else:
+                    with self.assertRaises(SystemExit):
+                        publish.verify_public(*args)

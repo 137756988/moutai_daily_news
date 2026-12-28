@@ -40,7 +40,8 @@ class PublishTests(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         root = Path(tmp.name)
-        for name in ("scripts/publish.py", "README.md", "template/layout.txt"):
+        for name in ("scripts/publish.py", "scripts/render_html.py", "scripts/metrics.py",
+                     "README.md", "template/layout.txt", "template/brief.html", "template/river.svg"):
             (root / name).parent.mkdir(exist_ok=True)
             shutil.copyfile(ROOT / name, root / name)
         (root / "draft.txt").write_text(text, encoding="utf-8")
@@ -55,8 +56,27 @@ class PublishTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         for name in (f"{self.today}.txt", f"{self.today}.md", "latest.md"):
             self.assertEqual((root / "daily" / name).read_bytes(), self.draft.encode())
+        page = (root / "daily/latest.html").read_bytes()
+        self.assertEqual((root / "daily" / f"{self.today}.html").read_bytes(), page)
+        self.assertEqual(page.count(b'class="source"'), 15)
+        self.assertIn(b"example.org/1?a=1&amp;b=2", page)
         readme = (root / "README.md").read_text(encoding="utf-8")
         self.assertIn("<!-- DRAFT:START -->\n```text\n" + self.draft + "```\n<!-- DRAFT:END -->", readme)
+
+    def test_backfill_preserves_draft(self):
+        root, result = self.publish(self.draft)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        date_file = root / "daily" / f"{self.today}.html"
+        backup = date_file.read_bytes()
+        date_file.unlink()
+        (root / "README.md").write_text("untouched")
+        cmd = [sys.executable, "scripts/publish.py", "draft.txt", "--html-only", "--no-commit"]
+        subprocess.run(cmd, cwd=root, capture_output=True, check=True)
+        self.assertEqual(date_file.read_bytes(), backup)
+        self.assertEqual((root / "README.md").read_text(), "untouched")
+        (root / "draft.txt").write_text(self.draft.replace("保留原文", "有变动"))
+        self.assertNotEqual(subprocess.run(cmd, cwd=root, capture_output=True).returncode, 0)
+        self.assertEqual((root / "daily" / f"{self.today}.txt").read_bytes(), self.draft.encode())
 
     def test_plain_and_legacy_headings_preserve_original(self):
         plain = self.draft.replace("\ufe0f", "")

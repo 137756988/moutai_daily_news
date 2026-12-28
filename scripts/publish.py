@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""发布北京时间当日酒讯，按日生成纯文本，并核对公开入口。"""
+"""发布北京时间当日酒讯，同一份定稿生成纯文本和独立网页，并核对公开入口。"""
 import argparse
+import base64
 import datetime
 import json
 import re
@@ -12,6 +13,11 @@ from pathlib import Path
 from urllib.error import HTTPError
 from urllib.request import urlopen
 
+if __package__:
+    from .render_html import render
+else:
+    from render_html import render
+
 ROOT = Path(__file__).resolve().parent.parent
 README = ROOT / "README.md"
 DAILY = ROOT / "daily"
@@ -20,7 +26,8 @@ END = "<!-- DRAFT:END -->"
 TITLE_RE = re.compile(r"📡 今日酒讯 \| 🗓 (\d{4})年(\d{2})月(\d{2})日（周([一二三四五六日])）")
 WEEKDAYS = "一二三四五六日"
 BEIJING = datetime.timezone(datetime.timedelta(hours=8))
-COMMITS = "https://api.github.com/repos/137756988/moutai_daily_news/commits"
+API = "https://api.github.com/repos/137756988/moutai_daily_news"
+COMMITS = f"{API}/commits"
 
 
 def fail(msg: str) -> None:
@@ -87,7 +94,7 @@ def replace_readme(draft: str, now: datetime.datetime) -> None:
     README.write_text(before + block + after, encoding="utf-8")
 
 
-def verify_public(filename: str, expected: bytes) -> None:
+def verify_public(filename: str, expected: bytes, webpage: bytes = None) -> None:
     """按大圆实际读取的路径和字段回读。GitHub 会省略提交消息最后的换行。"""
     url = f"{COMMITS}?path=daily/{filename}&per_page=1"
     for attempt in range(3):
@@ -104,6 +111,13 @@ def verify_public(filename: str, expected: bytes) -> None:
                 raise ValueError("最新提交标题与该期成稿不符")
             if not subject or not separator or (body.rstrip("\n") + "\n").encode("utf-8") != expected:
                 raise ValueError("最新提交正文与本地文件不一致")
+            if webpage is not None:
+                for name in (Path(filename).with_suffix(".html").name, "latest.html"):
+                    with urlopen(f"{API}/contents/daily/{name}?ref=main", timeout=15) as response:
+                        file = json.load(response)
+                    if file["encoding"] != "base64" or base64.b64decode(file["content"]) != webpage:
+                        raise ValueError(f"{name} 与本地网页不一致")
+                print("[publish] 已回读并核对当期 HTML 和 latest.html")
             print(f"[publish] GitHub API 正文已核对 {url}")
             return
         except (OSError, HTTPException, KeyError, TypeError, ValueError) as exc:
@@ -132,6 +146,7 @@ def commit_files(paths: list[str], subject: str, payload: bytes) -> None:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("draft", help="成稿纯文本文件")
+    ap.add_argument("--html-only", action="store_true", help="仅从已存档的今日纯文本补齐网页，不改变纯文本提交")
     flags = ap.add_mutually_exclusive_group()
     flags.add_argument("--no-push", action="store_true", help="只提交不推送")
     flags.add_argument("--no-commit", action="store_true", help="只改文件不提交")
@@ -147,27 +162,42 @@ def main() -> None:
     validate(draft, date)
     payload = (draft + "\n").encode("utf-8")
     txt = DAILY / f"{date}.txt"
+    if args.html_only and (not txt.is_file() or txt.read_bytes() != payload):
+        fail("补网页时请使用与已存档的今日 txt 完全一致的原文")
+    try:
+        webpage = render(draft).encode("utf-8")
+    except ValueError as exc:
+        fail(f"生成 HTML 失败：{exc}")
     if args.verify_only:
-        verify_public(txt.name, payload)
+        verify_public(txt.name, payload, webpage)
         return
 
     if not args.no_commit and git("branch", "--show-current") != "main":
         fail("请在 main 分支发布")
-    replace_readme(draft, now)
     DAILY.mkdir(exist_ok=True)
-    outputs = [txt, DAILY / "latest.md", DAILY / f"{date}.md"]
-    for path in outputs:
-        path.write_bytes(payload)
-    print(f"[publish] 已写入 daily/{txt.name}、README 与 Markdown 归档")
+    documents = []
+    if not args.html_only:
+        replace_readme(draft, now)
+        documents = [txt, DAILY / "latest.md", DAILY / f"{date}.md"]
+        for path in documents:
+            path.write_bytes(payload)
+        documents.append(README)
+    for path in (DAILY / f"{date}.html", DAILY / "latest.html"):
+        path.write_bytes(webpage)
+        documents.append(path)
+    paths = [str(path.relative_to(ROOT)) for path in documents]
+    print("[publish] 已写入 " + "、".join(paths))
     if args.no_commit:
         return
 
-    paths = [str(path.relative_to(ROOT)) for path in [README, *outputs]]
-    commit_files(paths, f"brief: {date} 今日酒讯成稿", payload)
+    if args.html_only:
+        commit_files(paths, f"web: {date} 今日酒讯网页版", b"")
+    else:
+        commit_files(paths, f"brief: {date} 今日酒讯成稿", payload)
     if not args.no_push:
         git("push", "origin", "main")
         print("[publish] 已推送 origin/main")
-        verify_public(txt.name, payload)
+        verify_public(txt.name, payload, webpage)
 
 
 if __name__ == "__main__":
