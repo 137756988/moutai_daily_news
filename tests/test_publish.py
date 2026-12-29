@@ -40,7 +40,8 @@ class PublishTests(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         root = Path(tmp.name)
-        for name in ("scripts/publish.py", "scripts/render_html.py", "scripts/metrics.py",
+        for name in ("scripts/history.py", "scripts/trends.py", "template/trends.css", "template/trends.js",
+                     "scripts/publish.py", "scripts/render_html.py", "scripts/metrics.py",
                      "README.md", "template/layout.txt", "template/brief.html", "template/river.svg"):
             (root / name).parent.mkdir(exist_ok=True)
             shutil.copyfile(ROOT / name, root / name)

@@ -8,9 +8,13 @@ from string import Template
 from urllib.parse import urlsplit
 
 if __package__:
-    from .metrics import price_rows, stock_rows
+    from .history import close_data, load_week
+    from .metrics import price_rows
+    from .trends import distribution, spark, weekly
 else:
-    from metrics import price_rows, stock_rows
+    from history import close_data, load_week
+    from metrics import price_rows
+    from trends import distribution, spark, weekly
 
 TEMPLATE = Path(__file__).resolve().parents[1] / "template"
 SECTIONS = (
@@ -65,30 +69,30 @@ def sign(n):
     return "rise" if n > 0 else "fall" if n < 0 else "flat"
 
 
-def quote_tiles(stocks, prices, items, close_date):
+def quote_tiles(stocks, prices, quotes, close_date, equities):
     tiles = []
-    for index, name, unit in [(0, "贵州茅台", "元"), (1, "中证白酒指数", "点")]:
-        pattern = re.escape(name) + r"」?(?:[（(]\d{6}[)）])?(?:收盘)?(?:报|价为|收于|收报)(\d+(?:\.\d+)?)" + unit
-        found = re.search(pattern, re.sub(r"\s+", "", items[index]))
-        if name not in stocks or not found or not close_date:
+    for index, name, unit in [(1, "贵州茅台", "元"), (2, "中证白酒指数", "点")]:
+        if name not in quotes:
             continue
         rate = stocks[name]
-        tiles.append((f"{name} · {close_date}", f"{float(found[1]):,.2f}", unit,
-                      f"{rate:+.2f}%" if rate else "持平", sign(rate)))
+        graph = spark([point[index] for point in equities])
+        tiles.append((f"{name} · {close_date}", f"{quotes[name]:,.2f}", unit,
+                      f"{rate:+.2f}%" if rate else "持平", sign(rate), graph))
     if prices:
         up = sum(d > 0 for *_, d in prices)
         down = sum(d < 0 for *_, d in prices)
         counts = "".join(f'<span class="{cls}">{n}<small>{tag}</small></span>'
                          for n, cls, tag in [(up, "rise", "涨"), (down, "fall", "跌"),
                                               (12-up-down, "flat", "平")])
-        tiles.append(("12 款单品涨跌 · 较昨日", counts, "", "", "breadth"))
+        tiles.append(("12 款单品涨跌 · 较昨日", counts, "", "", "breadth",
+                      distribution([d for *_, d in prices])))
     if not tiles:
         return ""
     chunks = []
-    for label, value, unit, delta, cls in tiles:
+    for label, value, unit, delta, cls, graph in tiles:
         move = f'<span class="move {cls}">{delta}</span>' if delta else ""
         chunks.append(f'<div><dt>{label}</dt><dd class="{"counts" if not unit else ""}">'
-                      f'{value}<small>{unit}</small>{move}</dd></div>')
+                      f'{value}<small>{unit}</small>{move}{graph}</dd></div>')
     return f'<dl class="stats s{len(tiles)}">{"".join(chunks)}</dl>'
 
 
@@ -147,12 +151,13 @@ def render(draft):
     weekday = "一二三四五六日"[day.weekday()]
     prices = price_rows([item[0] for item in groups[1]])
     stock_text = [item[0] for item in groups[0]]
-    stocks = dict(stock_rows(stock_text))
-    close_days = {match[1] for item in stock_text for match in re.finditer(
-        r"((?:\d{4}年)?\d{1,2}月\d{1,2}日)[）)]?[，,]?收盘", re.sub(r"\s+", "", item))}
-    close_date = next(iter(close_days)) + "收盘" if len(close_days) == 1 else ""
-    if not close_date:
-        stocks = {}
+    close, stocks, quotes = close_data(day, stock_text)
+    close_date = ""
+    if close:
+        year = f"{close.year}年" if close.year != day.year else ""
+        close_date = f"{year}{close.month}月{close.day}日收盘"
+    equities, wines = load_week(day, groups, parse)
+    week = weekly(day, prices, equities, wines)
     # 汉字与十进制数字都属于单词字符，允许二者紧邻。
     when = re.search(r"(?<!\d)(?:[01]\d|2[0-3]):[0-5]\d(?!\d)", groups[1][0][0])
     menu, highlights, articles = [], [], []
@@ -166,7 +171,10 @@ def render(draft):
     return Template((TEMPLATE / "brief.html").read_text(encoding="utf-8")).substitute(
         iso=day.isoformat(), date=day.strftime("%Y年%m月%d日"), weekday=weekday, clock=stamp[-5:],
         nav="".join(menu), art=(TEMPLATE / "river.svg").read_text(encoding="utf-8").strip(),
-        stats=quote_tiles(stocks, prices, stock_text, close_date), summary="".join(highlights),
+        stats=quote_tiles(stocks, prices, quotes, close_date, equities), summary="".join(highlights),
+        week=week, week_nav='<a href="#trends">趋势</a>' if week else "",
+        trends_css=(TEMPLATE / "trends.css").read_text(encoding="utf-8"),
+        trends_js=(TEMPLATE / "trends.js").read_text(encoding="utf-8"),
         charts=charts(stocks, prices, close_date, when[0] if when else ""),
         sections="".join(articles), sources=esc(sources), raw=esc(draft.rstrip("\n")),
         count=sum(bool(link) for group in groups for _, link in group))

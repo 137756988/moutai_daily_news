@@ -4,9 +4,17 @@
 >
 > [普通对话试读提示词](prompt/hy4-check.txt) · [定时转发提示词](prompt/hy4-forward.txt) · [写稿规则](prompt/system-prompt.md)
 
-[最新 HTML 文件](daily/latest.html) · [网页版生成规则](prompt/html-rules.md)
+## 网页版放在哪里
 
-在 GitHub 文件页选择 Download raw file，保存后用浏览器打开。图表与正文可离线阅读，访问外部来源需联网。
+| 要看的内容 | 仓库路径 | 更新方式 |
+| --- | --- | --- |
+| 最新一期 | [`daily/latest.html`](daily/latest.html) | 每次发布与当期 HTML 同步，固定入口 |
+| 指定日期 | [`daily/YYYY-MM-DD.html`](daily/) | 按日保留，例如 [2026 年 12 月 29 日](daily/2026-12-29.html) |
+| 图表预览 | [12 月 29 日周趋势截图](examples/2026-12-29-week.png) | 版本示例，截图只展示图表区 |
+
+在 GitHub 文件页选择 **Download raw file**，保存后用浏览器打开。一个 HTML 文件包含图表、研判、15 条快讯和来源链接，可以离线阅读。当天的本地副本命名为 `YYYY-MM-DD_今日酒讯.html`，与仓库按日期归档的文件内容一致。
+
+点击单品名查看一周折线，点选日期可读当天报价。表格可切换「日涨跌」和「终端价」。股票对比最近 5 个交易日，酒价与 7 天前的同一天对比。图表使用当期定稿、[往期原文](daily/)和[早期历史报价](data/history.json)。生成与核对方法见[网页版规则](prompt/html-rules.md)。
 
 ## 今日成稿（直接发送）
 
@@ -105,7 +113,9 @@ python3 scripts/publish.py 成稿.txt
 
 ### 本地同步交付网页版
 
-执行本地每日发布时，先按下文定稿并核对来源，再按 `prompt/html-rules.md` 生成独立网页。股市三条开头写明同一收盘日，报价后写各主体日涨跌幅。酒价前两条使用「品名涨 X 元至 Y 元」「品名跌 X 元至 Y 元」或「品名持平于 Y 元」，注明实际更新时间。缺数按第 6 节处理。只需执行一次 `python3 -B scripts/publish.py 成稿.txt` 即可同步交付两版。大圆仍只读取纯文本，不把网页代码或操作说明放进成稿。
+执行本地每日发布时，先按下文定稿并核对来源，再按 `prompt/html-rules.md` 生成独立网页。股市三条开头写明同一收盘日，报价后写各主体日涨跌幅。酒价前两条使用「品名涨 X 元至 Y 元」「品名跌 X 元至 Y 元」或「品名持平于 Y 元」，注明实际更新时间。缺数按第 6 节处理。只需执行一次 `python3 -B scripts/publish.py 成稿.txt` 即可同步交付两版。大圆仍只读取纯文本，不把网页代码或操作说明放进成稿。按下文核对纯文本定稿，再按 `prompt/html-rules.md` 生成独立网页。股市三条开头写明同一收盘日，报价后写各主体日涨跌幅。酒价前两条使用「品名涨 X 元至 Y 元」「品名跌 X 元至 Y 元」或「品名持平于 Y 元」，注明实际更新时间。缺数按第 6 节处理。
+
+在仓库根目录运行一次 `python3 -B scripts/publish.py 成稿.txt`。脚本读取历史归档生成周趋势，同步输出 `daily/YYYY-MM-DD.html` 和 `daily/latest.html`。当期文件原样复制到本地工作区，命名为 `YYYY-MM-DD_今日酒讯.html`。不要手填折线数据。大圆仅转发原有纯文本，图表和说明只出现在网页版。
 
 ### 0. 角色与总原则
 
@@ -474,24 +484,33 @@ T9 十二大单品分档（固定）：
 │   └── sources.md             # 固定公开页与信源规则
 ├── template/
 │   ├── brief.html             # 自适应页面、内嵌样式与交互
+│   ├── trends.css             # 周趋势的桌面、手机和打印样式
+│   ├── trends.js              # 单品、日期和逐日表格切换
 │   ├── river.svg              # 刊头插画
 │   └── layout.txt             # 五板块纯文本版式模板
 ├── examples/
+│   ├── 2026-12-29-week.png    # 周趋势示例截图
 │   └── 2026-12-25.md          # 按 v3.4 整理的完整示例
+├── data/
+│   └── history.json           # 逐日成稿归档开始前的股价、酒价和出处
 ├── daily/
 │   ├── check-api.txt          # 提交记录接口试读样本
 │   ├── check-*.txt            # 读取与日期替换试验
 │   ├── YYYY-MM-DD.txt         # 每日成稿，与提交正文一致
 │   ├── latest.md              # 最新成稿副本（每日覆盖）
-│   ├── YYYY-MM-DD.html       # 当日独立网页版
+│   ├── YYYY-MM-DD.html        # 当日独立网页版
 │   ├── latest.html            # 最新网页版
 │   └── YYYY-MM-DD.md          # 成稿归档
 ├── scripts/
 │   ├── metrics.py             # 从正文提取行情和酒价
+│   ├── history.py             # 按成稿日、收盘日读取和校验往期数据
+│   ├── trends.py              # 双线图、分布条和逐款热力图
 │   ├── render_html.py         # 离线排版
 │   └── publish.py             # 校验、发布并回读公开文件
 ├── tests/
 │   ├── test_metrics.py        # 数据提取与缺项处理
+│   ├── test_history.py        # 日期、缺口和来源冲突测试
+│   ├── test_trends.py         # 周线、刻度与逐款数据测试
 │   ├── test_render_html.py    # 网页内容与复制核对
 │   └── test_publish.py        # 离线发布测试
 └── CHANGELOG.md               # 版本迭代记录

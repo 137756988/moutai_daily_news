@@ -31,19 +31,19 @@ nav a.active:after{content:"";position:absolute;left:15%;right:15%;bottom:-5px;b
 .tools button{height:34px;justify-content:center;gap:7px;padding:0 13px;border-radius:6px;color:var(--jade);font-size:13px;border:1px solid #cdd8d0;white-space:nowrap}
 .tools button:hover{background:#edf0e7}.tools #copy{color:#fff;background:var(--jade);border-color:var(--jade)}
 .tools #copy:hover{background:var(--spruce)}
-.mast{position:relative;margin-top:26px;isolation:isolate;overflow:hidden;border-radius:14px;box-shadow:0 5px 16px #26392309;background:var(--paper)}
-.cover{display:flex;align-items:center;position:relative;min-height:clamp(225px,20.7vw,268px);overflow:hidden}
-.art{position:absolute;right:0;bottom:0;width:69%;z-index:-1;line-height:0;mask-image:linear-gradient(106deg,transparent 12%,#00000015 17%,#000 36%)}
+.mast{position:relative;margin-top:20px;isolation:isolate;overflow:hidden;border-radius:14px;box-shadow:0 5px 16px #26392309;background:var(--paper)}
+.cover{display:flex;align-items:center;position:relative;min-height:clamp(188px,16.8vw,216px);overflow:hidden}
+.art{position:absolute;right:0;bottom:0;width:61%;z-index:-1;line-height:0;mask-image:linear-gradient(106deg,transparent 12%,#00000015 17%,#000 36%)}
 .art svg{width:100%;display:block}.art svg>g[mask]{mask:none}
 .nameplate{padding:28px 0 28px 4.5%}
 .eyebrow{display:flex;align-items:center;gap:12px;font:600 11px/1.4 var(--numbers),sans-serif;color:#8a6936;letter-spacing:.28em;margin-bottom:13px}
 .eyebrow:before{content:"";background:#b7945d;width:34px;height:1px}
 .title{gap:12px}
-h1{font:900 clamp(62px,6.3vw,86px)/1.15 var(--serif);color:#103a34;letter-spacing:.065em}
+h1{font:900 clamp(56px,5.6vw,74px)/1.15 var(--serif);color:#103a34;letter-spacing:.065em}
 .stamp{writing-mode:vertical-rl;letter-spacing:.12em;font:bold 16px/1.1 var(--serif);color:#b53828;border:2px solid currentColor;padding:4px 2px;border-radius:5px;transform:rotate(3deg)}
 .date{gap:10px;font-size:14px;color:#425851;margin-top:19px;font-weight:500;letter-spacing:.03em}
 .date b{font-weight:500}.date i{width:1px;height:12px;background:#bec4b7;margin:0 4px}
-.stats{background:var(--jade);color:#fffdf4;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:24px 0 25px}
+.stats{background:var(--jade);color:#fffdf4;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:19px 0 20px}
 .stats.s2{grid-template-columns:repeat(2,minmax(0,1fr))}.stats.s1{grid-template-columns:1fr}
 .stats>div{padding-left:clamp(18px,3.1vw,44px);border-left:1px solid #ffffff31}.stats>div:first-child{border:none}
 .stats dt{font-size:13px;color:#cfdfd9;letter-spacing:.04em}
@@ -188,6 +188,7 @@ input{width:197px;min-width:0;border:none;outline:none!important;background:tran
   .section li,.section li[hidden]{display:grid!important;padding:5px 0;break-inside:avoid;gap:6px;grid-template-columns:20px 1fr}
   .source,.foot{font-size:9px}.source{margin-top:1px;line-height:1.4}.foot{padding:0}
 }
+$trends_css
 </style>
 </head>
 <body id="top">
@@ -212,7 +213,7 @@ input{width:197px;min-width:0;border:none;outline:none!important;background:tran
 <a class="brand" href="#top">
 <svg class="emblem" viewBox="0 0 40 40" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="10" fill="#103e38"/><g fill="none" stroke="#fff7da" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 24 15 10l11 14M11 24l4-6 6 7M22 19l5-6 7 11M6 28c9-4 20 3 28-1M11 31c7-1 11 3 18 1"/></g><circle cx="21.5" cy="10" r="2.6" fill="#f5a27b"/></svg>
 白酒市场观察</a>
-<nav aria-label="板块导航"><a href="#overview" class="active">研判</a>$nav</nav>
+<nav aria-label="板块导航">$week_nav<a href="#overview">研判</a>$nav</nav>
 <div class="tools js">
 <button id="copy" aria-label="复制纯文本成稿"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span>复制原文</span></button>
 <button id="print" aria-label="打印或保存为 PDF" title="打印或保存为 PDF"><svg class="icon" aria-hidden="true"><use href="#i-print"/></svg><span>打印</span></button>
@@ -232,6 +233,7 @@ input{width:197px;min-width:0;border:none;outline:none!important;background:tran
 </div>
 $stats
 </header>
+$week
 <div class="overview" id="overview">
 <section class="panel">
 <div class="panel-title"><h2><svg class="icon" aria-hidden="true"><use href="#i-star"/></svg>今日研判<span class="ai">AI</span></h2></div>
@@ -253,6 +255,7 @@ $charts
 (function(){
   const all = selector => Array.from(document.querySelectorAll(selector));
   const one = selector => document.querySelector(selector);
+  $trends_js
   const tabs = all('.switch button');
   function show(button) {
     tabs.forEach(tab => {

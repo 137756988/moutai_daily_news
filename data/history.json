@@ -1,0 +1,53 @@
+{
+  "as_of": "2026-12-29",
+  "sources": {
+    "贵州茅台": "https://q.stock.sohu.com/hisHq?code=cn_600519&start=20261214&end=20261228",
+    "中证白酒指数": "https://www.csindex.com.cn/csindex-home/perf/index-perf?indexCode=399997&startDate=20261214&endDate=20261228",
+    "酒价内参": "https://finance.sina.cn/app/2025_baijiu_list.shtml"
+  },
+  "columns": ["贵州茅台收盘价（元）", "中证白酒指数收盘点位（点）"],
+  "closes": {
+    "2026-12-21": [1500.93, 7111.92],
+    "2026-12-22": [1530.0, 7262.95],
+    "2026-12-23": [1535.84, 7226.26],
+    "2026-12-24": [1526.75, 7156.91]
+  },
+  "unit": "终端零售均价（元/瓶）",
+  "dates": ["2026-12-22", "2026-12-23", "2026-12-24", "2026-12-25", "2026-12-26", "2026-12-27"],
+  "prices": {
+    "精品茅台": [2380, 2385, 2383, 2384, 2381, 2383],
+    "飞天茅台": [1755, 1753, 1755, 1753, 1754, 1753],
+    "国窖1573": [870, 873, 875, 870, 871, 867],
+    "五粮液1618": [817, 818, 819, 817, 816, 818],
+    "五粮液普五八代": [785, 785, 785, 784, 784, 785],
+    "茅台1935": [680, 678, 678, 679, 678, 679],
+    "青花郎": [665, 669, 671, 675, 671, 665],
+    "习酒君品": [622, 615, 619, 621, 620, 623],
+    "洋河梦之蓝M6+": [600, 596, 592, 592, 587, 588],
+    "古井贡古20": [516, 512, 507, 504, 508, 505],
+    "水晶剑南春": [404, 405, 402, 403, 403, 402],
+    "青花汾20": [379, 375, 374, 376, 373, 377]
+  },
+  "articles": {
+    "2026-12-22": "https://finance.sina.com.cn/chanjing/jync/2026-12-22/doc-inkeyiae0972951.shtml",
+    "2026-12-23": "https://finance.sina.com.cn/chanjing/jync/2026-12-23/doc-inkfasik7721363.shtml",
+    "2026-12-24": "https://finance.sina.com.cn/chanjing/jync/2026-12-24/doc-inkfevhr7100205.shtml",
+    "2026-12-25": "https://finance.sina.com.cn/chanjing/jync/2026-12-25/doc-inkfikve7143211.shtml",
+    "2026-12-26": "https://finance.sina.com.cn/roll/2026-12-26/doc-inkfminr6654651.shtml",
+    "2026-12-27": "https://finance.sina.com.cn/chanjing/jync/2026-12-27/doc-inkfpstp5927129.shtml"
+  },
+  "products": {
+    "精品茅台": "https://business.cj.sina.cn/api/liquor_price/detail/10",
+    "飞天茅台": "https://business.cj.sina.cn/api/liquor_price/detail/1",
+    "国窖1573": "https://business.cj.sina.cn/api/liquor_price/detail/3",
+    "五粮液1618": "https://business.cj.sina.cn/api/liquor_price/detail/12",
+    "五粮液普五八代": "https://business.cj.sina.cn/api/liquor_price/detail/2",
+    "茅台1935": "https://business.cj.sina.cn/api/liquor_price/detail/11",
+    "青花郎": "https://business.cj.sina.cn/api/liquor_price/detail/8",
+    "习酒君品": "https://business.cj.sina.cn/api/liquor_price/detail/6",
+    "洋河梦之蓝M6+": "https://business.cj.sina.cn/api/liquor_price/detail/4",
+    "古井贡古20": "https://business.cj.sina.cn/api/liquor_price/detail/9",
+    "水晶剑南春": "https://business.cj.sina.cn/api/liquor_price/detail/5",
+    "青花汾20": "https://business.cj.sina.cn/api/liquor_price/detail/7"
+  }
+}
