@@ -8,13 +8,13 @@ from string import Template
 from urllib.parse import urlsplit
 
 if __package__:
-    from .history import close_data, load_week
+    from .history import close_data, load_week, load_month
     from .metrics import price_rows
-    from .trends import distribution, spark, weekly
+    from .trends import distribution, spark, trends
 else:
-    from history import close_data, load_week
+    from history import close_data, load_week, load_month
     from metrics import price_rows
-    from trends import distribution, spark, weekly
+    from trends import distribution, spark, trends
 
 TEMPLATE = Path(__file__).resolve().parents[1] / "template"
 SECTIONS = (
@@ -157,7 +157,7 @@ def render(draft):
         year = f"{close.year}年" if close.year != day.year else ""
         close_date = f"{year}{close.month}月{close.day}日收盘"
     equities, wines = load_week(day, groups, parse)
-    week = weekly(day, prices, equities, wines)
+    dashboard = trends(day, prices, (equities, wines), load_month(day, groups, parse))
     # 汉字与十进制数字都属于单词字符，允许二者紧邻。
     when = re.search(r"(?<!\d)(?:[01]\d|2[0-3]):[0-5]\d(?!\d)", groups[1][0][0])
     menu, highlights, articles = [], [], []
@@ -172,7 +172,7 @@ def render(draft):
         iso=day.isoformat(), date=day.strftime("%Y年%m月%d日"), weekday=weekday, clock=stamp[-5:],
         nav="".join(menu), art=(TEMPLATE / "river.svg").read_text(encoding="utf-8").strip(),
         stats=quote_tiles(stocks, prices, quotes, close_date, equities), summary="".join(highlights),
-        week=week, week_nav='<a href="#trends">趋势</a>' if week else "",
+        week=dashboard, week_nav='<a href="#trends">趋势</a>' if dashboard else "",
         trends_css=(TEMPLATE / "trends.css").read_text(encoding="utf-8"),
         trends_js=(TEMPLATE / "trends.js").read_text(encoding="utf-8"),
         charts=charts(stocks, prices, close_date, when[0] if when else ""),

@@ -36,21 +36,34 @@ all('.plot').forEach(plot => {
   });
   pick(last);
 });
-const bottle = one('#bottle');
-if (bottle) {
-  const cards = all('.product-view');
-  const items = all('.matrix a[data-index]');
-  function select(i) {
-    bottle.value = String(i);
-    cards.forEach((card, j) => { card.hidden = i !== j; });
-    items.forEach((item, j) => item.classList.toggle('selected', i === j));
-  }
-  bottle.addEventListener('change', () => select(Number(bottle.value)));
-  items.forEach(a => a.addEventListener('click', () => select(Number(a.dataset.index))));
-  select(Number(bottle.value));
-  const modeButtons = all('.modes button');
-  modeButtons.forEach((btn, index) => btn.addEventListener('click', () => {
-    one('.matrix').classList.toggle('values', index === 1);
-    modeButtons.forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
-  }));
+const rangeButtons = all('.ranges button');
+function switchRange(button) {
+  rangeButtons.forEach(b => {
+    b.setAttribute('aria-pressed', String(b === button));
+    document.getElementById(b.getAttribute('aria-controls')).hidden = b !== button;
+  });
 }
+rangeButtons.forEach(b => b.addEventListener('click', () => switchRange(b)));
+if (rangeButtons.length) switchRange(rangeButtons.find(b => b.getAttribute('aria-pressed') === 'true'));
+const selectors = all('.price-line select');
+function selectProduct(name) {
+  selectors.forEach(select => {
+    const index = Array.from(select.options).findIndex(option => option.text === name);
+    if (index < 0) return;
+    select.selectedIndex = index;
+    const view = select.closest('.range-view');
+    view.querySelectorAll('.product-view').forEach((card, j) => { card.hidden = index !== j; });
+    view.querySelectorAll('a[data-index]').forEach(item =>
+      item.classList.toggle('selected', Number(item.dataset.index) === index));
+  });
+}
+selectors.forEach(select => select.addEventListener('change', () =>
+  selectProduct(select.options[select.selectedIndex].text)));
+all('.matrix a[data-index]').forEach(item =>
+  item.addEventListener('click', () => selectProduct(item.textContent.trim())));
+if (selectors.length) selectProduct(selectors[0].options[selectors[0].selectedIndex].text);
+const modeButtons = all('.modes button');
+modeButtons.forEach((btn, index) => btn.addEventListener('click', () => {
+  btn.closest('.matrix').classList.toggle('values', index === 1);
+  modeButtons.forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+}));

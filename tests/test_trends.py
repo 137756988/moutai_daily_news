@@ -23,7 +23,9 @@ class TrendTests(unittest.TestCase):
         self.assertIn("近 5 个交易日 · 以 12/21 收盘为基准", page)
         for change in ("+1.80%", "+0.31%", "-0.23%", "-0.64%"):
             self.assertIn(change, page)
-        self.assertEqual(page.count('class="product-view"'), 12)
+        for panel in ("week", "month"):
+            view = page.split(f'class="range-view" id="{panel}"')[1].split('class="range-view"', 1)[0]
+            self.assertEqual(view.count('class="product-view"'), 12)
         self.assertEqual(page.count('class="plot"'), 13)
         self.assertEqual(page.count('class="heat '), 7 * 12)
         self.assertIn("12/22　飞天茅台 1,755 元", page)

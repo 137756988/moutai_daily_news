@@ -5,6 +5,7 @@ import base64
 import datetime
 import json
 import re
+import sqlite3
 import subprocess
 import sys
 import time
@@ -149,6 +150,23 @@ def commit_files(paths: list[str], subject: str, payload: bytes) -> None:
     )
 
 
+def refresh_local() -> None:
+    """公开成稿已回读通过后单独更新本地分析文件。失败不重发已公开的正文。"""
+    try:
+        if __package__:
+            from .archive import rebuild
+            from .desk import build
+        else:
+            from archive import rebuild
+            from desk import build
+        database = rebuild(root=ROOT)
+        workspace = build(database)
+        print(f"[publish] 本地分析库和工作台已更新 {database.name}、{workspace.name}")
+    except (OSError, sqlite3.Error, ValueError, KeyError, IndexError, TypeError, ImportError) as exc:
+        print(f"[publish] 远端酒讯已发布，本地分析文件未全部更新，请单独检查，不要重发。{exc}",
+              file=sys.stderr)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("draft", help="成稿纯文本文件")
@@ -204,6 +222,7 @@ def main() -> None:
         git("push", "origin", "main")
         print("[publish] 已推送 origin/main")
         verify_public(txt.name, payload, webpage)
+        refresh_local()
 
 
 if __name__ == "__main__":

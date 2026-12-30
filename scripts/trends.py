@@ -1,4 +1,4 @@
-"""离线渲染周走势图和逐款价差。折线仅连接相邻有效点，所有比较均保留自己的基期。"""
+"""离线渲染周、月走势图和逐款价差。折线仅连接相邻有效点，所有比较均保留自己的基期。"""
 import datetime as dt
 import math
 from html import escape as esc
@@ -65,7 +65,7 @@ def axis(series, percent):
     return [i*step for i in range(start, end+1)]
 
 
-def plot(key, dates, series, captions, percent=False):
+def plot(key, dates, series, captions, percent=False, events=()):
     """SVG 按可用宽度缩放。日期、刻度和标记由 HTML 定位，窄屏也保持正体。"""
     ticks = axis(series, percent)
     low, high = ticks[0], ticks[-1]
@@ -78,6 +78,15 @@ def plot(key, dates, series, captions, percent=False):
         return (high-v) * height / (high-low)
 
     labels, lines, marks = [], [], []
+    long = key.startswith("month-")
+    # 长区间仅显示均匀抽取的日期标签。所有交易日/自然日都可通过交互选取。
+    shown = {round((len(dates)-1) * i/5) for i in range(6)} if long else set(range(len(dates)))
+    for event in events:
+        event_day = dt.date.fromisoformat(event["date"])
+        if event_day in dates:
+            at = dates.index(event_day)
+            marks.append(f'<span class="event" style="left:{x(at)/width:.3%}" '
+                         f'title="{esc(event["description"])}"></span>')
     # 0.15、0.25 等步长必须保留两位，不将相邻轴标四舍五入成同一刻度。
     precision = len(f"{ticks[1] - ticks[0]:.8f}".rstrip("0").split(".")[1])
     for value in ticks:
@@ -93,14 +102,16 @@ def plot(key, dates, series, captions, percent=False):
                 lines.append(f'<path fill="url(#wash-{key})" d="{trace} V{height} H{run[0][0]:.2f} Z"/>')
             lines.append(f'<path class="line l{j}" d="{trace}"/>')
         for i, value in enumerate(values):
-            if value is not None:
+            if value is not None and (not long or i in shown or
+                                      i and values[i-1] is None or i+1 < len(values) and values[i+1] is None):
                 marks.append(f'<i class="dot l{j}" style="left:{x(i)/width:.3%};top:{y(value)/height:.3%}"></i>')
     for i, (date, caption) in enumerate(zip(dates, captions)):
-        labels.append(f'<span class="tick" style="left:{x(i)/width:.3%}" data-readout="{esc(caption)}" '
+        show = "" if i in shown else " minor"
+        labels.append(f'<span class="tick{show}" style="left:{x(i)/width:.3%}" data-readout="{esc(caption)}" '
                       f'title="{esc(caption)}">{date:%m/%d}</span>')
     # 同一日期的全部序列共用一个选点位置。即使禁用脚本，轴和图例仍可读。
     return (
-        f'<div class="plot" data-label="{"收盘" if percent else "终端价"}">'
+        f'<div class="plot{" long" if long else ""}" data-label="{"收盘" if percent else "终端价"}">'
         f'{"".join(labels)}<svg viewBox="0 0 {width} {height}" preserveAspectRatio="none" aria-hidden="true">'
         f'<defs><linearGradient id="wash-{key}" x2="0" y2="1">'
         '<stop stop-color="currentColor" stop-opacity=".17"/>'
@@ -113,28 +124,43 @@ def heading(key, title):
     return f'<h2><svg class="icon" aria-hidden="true"><use href="#i-{key}"/></svg>{title}</h2>'
 
 
-def equity_chart(equities):
+def equity_chart(equities, month=False, events=()):
     dates, moutai, index = zip(*equities)
     period = len(dates)-1
-    series = [[100*(v/values[0]-1) for v in values] for values in (moutai, index)]
+    series = [[100*(v/values[0]-1) if v is not None else None for v in values] for values in (moutai, index)]
     legend = []
     for i, label in enumerate(("贵州茅台", "中证白酒指数")):
         pct = series[i][-1]
         css = "rise" if pct > 0 else "fall" if pct < 0 else "flat"
         legend.append(f'<span><i class="swatch l{i}"></i>{label}<b class="{css}">{pct:+.2f}%</b></span>')
-    captions = [f"{date:%m/%d}　茅台 {p:,.2f} 元　指数 {q:,.2f} 点" for date, p, q in equities]
+    captions = [f"{date:%m/%d}　茅台 {p:,.2f} 元　指数 {q:,.2f} 点" if p is not None
+                else f"{date:%m/%d}　未取得收盘数据" for date, p, q in equities]
+    subtitle = (f"{dates[0]:%m/%d} — {dates[-1]:%m/%d} · 未复权" if month else
+                f"近 {period} 个交易日 · 以 {dates[0]:%m/%d} 收盘为基准")
+    note = ""
+    if month:
+        notes = []
+        for event in events:
+            if event["type"] == "cash_dividend" and event["source"].startswith("https://"):
+                notes.append(f'<a href="{esc(event["source"])}" target="_blank" rel="noopener noreferrer">'
+                             f'{event["date"][5:].replace("-", "/")} {esc(event["name"])}除息 '
+                             f'{event["cash_per_share"]:.2f} 元/股</a>，图中未计现金红利。')
+        note = '<div class="plot-note">' + (" ".join(notes) or '按基准日收盘价计算相对变动。') + '</div>'
     return (
         '<section class="panel trace equity-line"><div class="panel-title">'
         + heading("stocks", "股价与指数")
-        + f'<span class="period">近 {period} 个交易日 · 以 {dates[0]:%m/%d} 收盘为基准</span></div>'
+        + f'<span class="period">{subtitle}</span></div>'
         + f'<div class="legend">{"".join(legend)}</div>'
-        + plot("stock", dates, series, captions, True) + '</section>')
+        + plot("month-stock" if month else "stock", dates, series, captions, True, events) + note + '</section>')
 
 
-def price_chart(dates, rows):
+def price_chart(dates, rows, month=False):
+    prefix = "month-" if month else ""
+    label = "较30天前" if month else "较上周同日"
+    title = "月度酒价" if month else "一周酒价"
     options, plots = [], []
     for i, (name, prices, daily) in enumerate(rows):
-        week = prices[-1]-prices[0] if prices[0] is not None else None
+        difference = prices[-1]-prices[0] if prices[0] is not None else None
         options.append(f'<option value="{i}">{esc(name)}</option>')
         captions = []
         for k, (date, price) in enumerate(zip(dates, prices)):
@@ -143,15 +169,21 @@ def price_chart(dates, rows):
                 delta = price - prices[k-1]
                 note += f"　当日 {delta:+} 元" if delta else "　当日持平"
             captions.append(f"{date:%m/%d}　{name} {note}")
+        note = ""
+        if month:
+            valid = [(v, d) for v, d in zip(prices, dates) if v is not None]
+            high, low = max(valid, key=lambda p: p[0]), min(valid)
+            note = (f'<div class="plot-note">区间低点 <b>{low[0]:,}</b> 元（{low[1]:%m/%d}）'
+                    f'　高点 <b>{high[0]:,}</b> 元（{high[1]:%m/%d}）</div>')
         plots.append(
-            f'<div class="product-view" id="product-{i}"' + (' hidden' if i else '') + '>'
+            f'<div class="product-view" id="{prefix}product-{i}"' + (' hidden' if i else '') + '>'
             f'<div class="legend"><span class="price-key">{esc(name)}</span>'
-            f'<span>较昨日{change(daily)}</span><span>较上周同日{change(week)}</span></div>'
-            + plot(f"p{i}", dates, [prices], captions) + '</div>')
+            f'<span>较昨日{change(daily)}</span><span>{label}{change(difference)}</span></div>'
+            + plot(f"{prefix}p{i}", dates, [prices], captions) + note + '</div>')
     return (
-        '<section class="panel trace price-line" id="by-product"><div class="panel-title">'
-        + heading("prices", "一周酒价")
-        + '<div class="picker js"><select aria-label="查看单品一周价格走势" id="bottle">'
+        f'<section class="panel trace price-line" id="{prefix}by-product"><div class="panel-title">'
+        + heading("prices", title)
+        + f'<div class="picker js"><select aria-label="查看单品{title}走势" id="{prefix}bottle">'
         + "".join(options) + '</select><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></div></div>'
         + "".join(plots) + '</section>')
 
@@ -217,7 +249,7 @@ def matrix(dates, rows):
         '<details><summary>数据来源与口径</summary>'
         '<p>酒价取自新浪财经「酒价内参」，按自然日记录。股价取贵州茅台收盘价和中证白酒指数收盘点位，'
         '折线标注相对基准日的收盘价变动，未作复权。缺少相邻报价时折线断开，缺少基期时周涨跌留空。'
-        '<a href="https://github.com/137756988/moutai_daily_news/blob/main/data/history.json" target="_blank" rel="noopener noreferrer">早期数据及来源</a> · '
+        '<a href="https://github.com/137756988/moutai_daily_news/blob/main/data/history.json" target="_blank" rel="noopener noreferrer">历史数据及来源</a> · '
         '<a href="https://github.com/137756988/moutai_daily_news/tree/main/daily" target="_blank" rel="noopener noreferrer">逐日存档</a></p>'
         '</details></div></section>')
 
@@ -235,4 +267,106 @@ def weekly(day, prices, equities, wines):
         table = matrix(dates, rows)
     if not plots:
         return ""
-    return f'<div id="trends"><div class="traces">{"".join(plots)}</div>{table}</div>'
+    return f'<div class="range-view" id="week"><div class="traces">{"".join(plots)}</div>{table}</div>'
+
+
+def _net(values, before):
+    return values[-1] - values[-1-before] if values[-1-before] is not None else None
+
+
+def _month_table(dates, rows):
+    """各单品自行比较，按月变动比例绘制同尺度、以 0 为中心的条形图。"""
+    weeks = [_net(v, 7) for _, v, _ in rows]
+    months = [_net(v, 30) for _, v, _ in rows]
+    rates = [100*d/v[0] if d is not None else None for d, (_, v, _) in zip(months, rows)]
+    scale = max([abs(v) for v in rates if v is not None] + [0.01])
+    content = []
+    for i, (name, values, _) in enumerate(rows):
+        known = [p for p in values if p is not None]
+        base = f"{values[0]:,}" if values[0] is not None else "—"
+        cls, rate = "flat", rates[i]
+        label = "—"
+        if rate is not None:
+            cls = "rise" if rate > 0 else "fall" if rate < 0 else "flat"
+            label = f"{rate:+.2f}%" if rate else "持平"
+        content.append(
+            f'<div class="month-row" role="row"><a role="rowheader" href="#month-by-product" data-index="{i}">'
+            f'{esc(name)}<svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>'
+            f'<span role="cell" class="m-base">{base}</span>'
+            f'<b role="cell" class="m-now">{values[-1]:,}</b>'
+            f'<span role="cell" class="m-range">{min(known):,} – {max(known):,}</span>'
+            f'<span role="cell" class="m-spark">{spark(values)}</span>'
+            f'<span role="cell" class="m-week">{change(weeks[i])}</span>'
+            f'<span role="cell" class="m-net">{change(months[i])}</span>'
+            f'<span role="cell" class="m-pct {cls}"><span class="bar" aria-hidden="true">'
+            f'<i style="width:{abs(rate or 0)*50/scale:.2f}%"></i></span><b>{label}</b></span></div>')
+    heads = ("单品", f"{dates[0]:%m/%d} 价格", "今日价", "区间最低 – 最高", "30 天走势", "周涨跌", "月涨跌", "月变动幅度")
+    head = "".join(f'<span role="columnheader">{h}</span>' for h in heads)
+    note = ""
+    if None not in months:
+        top, bottom = months.index(max(months)), months.index(min(months))
+        if months[top] > 0 and months[bottom] < 0:
+            note = (f'<p class="takeaway">{esc(rows[top][0])}每瓶涨 {months[top]} 元，'
+                    f'{esc(rows[bottom][0])}每瓶跌 {-months[bottom]} 元。</p>')
+    complete = all(None not in values for _, values, _ in rows)
+    caption = "区间最低、最高仅取已有报价，缺失日断线。" if not complete else "各款走势单独缩放，右侧涨跌幅使用同一刻度。"
+    return (
+        '<section class="panel matrix month-table"><div class="panel-title">'
+        + heading("chart", "12 款单品月对比") + note + '</div>'
+        + '<div class="breadth-pair">' + split_bar("较上周同日", weeks) + split_bar("较30天前", months) + '</div>'
+        + f'<div role="table" aria-label="近30天单品对比，元每瓶"><div class="month-row column-labels" role="row">{head}</div>'
+        + "".join(content) + '</div><div class="matrix-foot">'
+        + f'<p>单位为元 / 瓶。月涨跌对比 {dates[0]:%m/%d} 与 {dates[-1]:%m/%d}。{caption}'
+        '<span class="hint">选单品名可查看每日价格。</span></p>'
+        '<details><summary>数据来源与口径</summary><p>酒价取新浪财经「酒价内参」终端零售均价。'
+        '股价和指数取截至本期上一交易日的收盘值，相对 30 天前的收盘值计算变化率，基准日休市时回溯至此前最近收盘。'
+        '无基准价则不计算涨跌，空白不作持平。'
+        '<a href="https://github.com/137756988/moutai_daily_news/blob/main/data/history.json" target="_blank" rel="noopener noreferrer">历史数据与出处</a> · '
+        '<a href="https://github.com/137756988/moutai_daily_news/tree/main/daily" target="_blank" rel="noopener noreferrer">逐日存档</a></p></details></div></section>')
+
+
+def _peer_table(equities, peers):
+    if not peers or len(equities) < 2:
+        return ""
+    dates, moutai, index = zip(*equities)
+    entries = []
+    for name, values in {"贵州茅台": moutai, "中证白酒指数": index, **peers}.items():
+        rate = (values[-1]/values[0]-1)*100
+        style = "rise" if rate > 0 else "fall" if rate < 0 else "flat"
+        unit = "点" if name == "中证白酒指数" else "元"
+        entries.append(f'<li><div><b>{esc(name)}</b><strong class="{style}">{rate:+.2f}%</strong></div>'
+                       f'<div><span>{values[0]:,.2f} → {values[-1]:,.2f} {unit}</span>{spark(values)}</div></li>')
+    return (f'<details class="peer-table panel"><summary>酒企与指数月度对比'
+            f'<span>{dates[0]:%m/%d} — {dates[-1]:%m/%d} · 未复权</span></summary>'
+            f'<ul>{"".join(entries)}</ul><p>仅列两个端点均有明确收盘值的标的。区间变化未计现金分红，'
+            '各条折线按自身高低点缩放。</p></details>')
+
+
+def monthly(day, prices, equities, wines, events, peers):
+    parts, table = [], ""
+    if len(equities) >= 2:
+        parts.append(equity_chart(equities, True, events))
+    if day in wines and len(wines) >= 2 and prices:
+        dates = [day - dt.timedelta(days=i) for i in range(30, -1, -1)]
+        rows = [(name, [wines.get(d, {}).get(name) for d in dates], delta)
+                for _, name, _, delta in sorted(prices, key=lambda p: p[1] != "飞天茅台")]
+        parts.append(price_chart(dates, rows, True))
+        table = _month_table(dates, rows)
+    if not parts:
+        return ""
+    return f'<div class="range-view" id="month"><div class="traces">{"".join(parts)}</div>{_peer_table(equities, peers)}{table}</div>'
+
+
+def trends(day, prices, week, month):
+    blocks = []
+    for key, label, body in [('week', '近一周', weekly(day, prices, *week)),
+                             ('month', '近30天', monthly(day, prices, *month))]:
+        if body:
+            blocks.append((key, label, body))
+    if not blocks:
+        return ""
+    buttons = "".join(f'<button aria-controls="{key}" aria-pressed="{str(key=="month").lower()}">{label}</button>'
+                      for key, label, _ in blocks)
+    controls = f'<div class="ranges js" role="group" aria-label="趋势时段">{buttons}</div>' if len(blocks) > 1 else ""
+    return ('<div id="trends"><div class="trend-head"><h2>市场走势</h2>' + controls
+            + '</div>' + "".join(b[2] for b in blocks) + '</div>')

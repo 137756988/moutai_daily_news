@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#103e38">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>今日酒讯 · 舆情与行业工作台</title>
+<style>
+:root{--dark:#103e38;--green:#217469;--red:#b64631;--muted:#5e7068;--rule:#e0e3da;--paper:#fffefa;--serif:"Songti SC",STSong,"Noto Serif CJK SC",SimSun,serif}
+*{box-sizing:border-box}body{margin:0;background:#f4f5ef;color:#243b36;font:15px/1.65 "PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(1160px,94%);margin:25px auto 45px}
+h1,h2,h3,p{margin:0}h1,h2,.brand{font-family:var(--serif);font-weight:800;letter-spacing:.035em}
+h1{font-size:clamp(25px,3.6vw,40px);line-height:1.25}h2{font-size:21px;color:var(--dark)}small,label,footer{font-size:13px;color:var(--muted)}
+button,input,select{font:inherit;color:inherit;cursor:pointer}button{background:none;border:0;padding:0}input,select{background:var(--paper);border:1px solid #cdd5ca;border-radius:6px;padding:6px 8px;font-size:14px;height:37px;display:block;width:100%;min-width:0;margin-top:4px}input[type=search]{cursor:text}
+button:hover,a:hover{color:var(--red)}:focus-visible{outline:3px solid #ce8d39;outline-offset:2px}
+header{background:var(--dark);color:#fffaf0;padding:24px 32px 28px;border-radius:13px}
+.row,.intro,.stat,.heading,.tabs,.meta,.dates{display:flex;align-items:center;gap:12px}.row,.intro,.heading{justify-content:space-between}
+.row{margin-bottom:22px;border-bottom:1px solid #ffffff32;padding-bottom:13px;color:#d4e2d8;font-size:13px}
+.brand{font-size:18px;color:#f5e3b9}.brand:before{content:"";display:inline-block;width:12px;height:12px;margin-right:9px;border:3px double #e0906e;transform:rotate(45deg)}
+.stat{gap:24px}.stat span{font-size:12px;color:#cae0d6}.stat b{display:block;color:white;font:500 30px/1.15 "Helvetica Neue",Arial;margin-bottom:3px}
+.sheet{background:var(--paper);border:1px solid var(--rule);border-radius:12px;margin-top:16px;padding:20px 24px;min-width:0}
+form{display:grid;grid-template-columns:1.45fr 2fr repeat(3,1fr) auto;gap:12px;align-items:end}label{display:block;min-width:0}
+.dates{gap:6px;align-items:end}.dates label{flex:1}.dates i{font:14px/37px Arial;color:var(--muted)}
+.reset{background:var(--dark);color:white;font-size:14px;height:37px;padding:0 15px;border-radius:6px}.reset:hover{background:var(--green);color:white}
+.panels{display:grid;grid-template-columns:1fr 1.15fr;gap:16px}.heading{min-height:36px}
+.tabs{gap:3px;background:#eef0e8;border-radius:6px;padding:3px}.tabs button{border-radius:5px;font-size:13px;padding:3px 13px}
+.tabs [aria-pressed=true]{background:var(--dark);color:white}
+#ranking{height:214px;overflow:auto;padding-right:4px;margin:12px 0}
+.rank{display:grid;grid-template-columns:minmax(92px,32%) 1fr 32px;gap:12px;align-items:center;font-size:14px;min-height:35px;text-align:left;width:100%}
+.rank b{font:600 15px Arial;text-align:right}.rank i{height:10px;background:#eeefe8;border-radius:3px}.rank em{display:block;height:100%;background:var(--green);border-radius:3px}
+.rank:hover em,.rank[aria-pressed=true] em{background:var(--red)}.rank span{overflow-wrap:anywhere}
+#timeline{height:214px;margin:12px 0;display:flex;gap:5px;overflow-x:auto;background:repeating-linear-gradient(0deg,transparent 0 37px,#e8ebe3 37px 38px) 0 0 / 100% 190px no-repeat;border-radius:4px}
+.day{display:flex;flex:1 0 52px;align-items:center;justify-content:end;flex-direction:column;padding:0 0 2px;font-size:12px;gap:4px}
+.stems,.stem{display:flex;align-items:flex-end;justify-content:center;gap:4px;width:100%}.stem{flex-direction:column;align-items:center;max-width:42px}
+.day b{font:600 15px Arial;color:var(--dark)}.day i{width:95%;background:var(--green);border-radius:4px 4px 0 0}
+.day .focus i{background:var(--red)}.day .focus b{color:var(--red)}.day:hover .stems{opacity:.75}.day:disabled{cursor:default;color:var(--muted)}.day:disabled i{background:repeating-linear-gradient(135deg,#e6e8df 0 3px,#f7f7f0 3px 6px)}
+.empty{padding:30px 0;color:var(--muted);margin:auto;text-align:center}.panels small{display:block;line-height:1.5}
+.legend{display:flex;gap:18px;margin-bottom:4px;font-size:13px;color:var(--dark)}
+.legend span:before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--green);margin-right:5px}.legend .focus:before{background:var(--red)}
+article{padding:17px 0;border-top:1px solid var(--rule);overflow-wrap:anywhere}
+.meta{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:13px;color:var(--muted)}
+.meta b{font-weight:600;color:var(--green)}.meta .risks{color:var(--red)}
+.meta button{border-radius:4px;padding:1px 7px;background:#edf2eb;color:var(--dark);font-size:12px}.meta button:hover{background:#eee2cf}
+article p{margin:6px 0 4px;line-height:1.8}article a{display:inline-block;max-width:100%;color:#53736b;font:13px/1.55 Arial,sans-serif;text-decoration:none}article a:before{content:"↗ ";color:var(--green)}
+article a:hover{text-decoration:underline}.feed .heading{margin-bottom:10px}.feed{padding-bottom:8px}
+#more{display:block;margin:0 auto 12px;color:var(--green);font-weight:600;padding:6px 14px}#more[hidden]{display:none}
+footer{padding:16px 0}.warning{color:var(--red);margin-top:8px}
+@media(max-width:1030px){form{grid-template-columns:1fr 1fr 1fr auto}form>label:first-child,.dates{grid-column:span 2}.stat{gap:14px}}
+@media(max-width:790px){.intro{align-items:flex-start;flex-direction:column;gap:20px}.stat{width:100%;justify-content:space-between}.panels{display:block}.sheet{padding:16px 18px}header{padding:19px 21px}.row{margin-bottom:16px}}
+@media(max-width:560px){body{font-size:14px}main{margin-top:12px}.row{font-size:11px;gap:4px}.brand{font-size:16px}.stat{gap:6px}.stat b{font-size:24px}.stat span{font-size:11px}
+form{grid-template-columns:1fr 1fr;gap:10px}.dates{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}input[type=date]{padding:4px;font-size:13px;appearance:none}
+.sheet{margin-top:12px;padding:14px}header{padding:16px}h2{font-size:18px}.heading{gap:6px}.heading small{font-size:12px;text-align:right}.tabs button{padding:3px 10px}.rank{gap:8px}
+.meta{gap:6px 8px}article a{font-size:12px}}
+.row{flex-wrap:wrap}.market{color:#fbefd2;text-decoration:none}.market:hover{text-decoration:underline;color:#fff}.row #range{margin-left:auto}
+</style>
+<main>
+<header>
+  <div class="row"><span class="brand">今日酒讯</span><span id="range">本地归档</span><!--MARKET--></div>
+  <div class="intro"><h1>舆情与行业工作台</h1>
+  <div class="stat"><span><b id="covered">—</b>有记录天数</span><span><b id="count">—</b>匹配报道</span><span><b id="sources">—</b>来源域名</span><span><b id="risks">—</b>风险栏报道</span></div></div>
+</header>
+<noscript>请在浏览器中启用 JavaScript，数据已内嵌，可离线查询。</noscript>
+<form id="filters" class="sheet">
+  <label>关键词<input id="search" type="search" placeholder="搜索报道或来源" autocomplete="off"></label>
+  <div class="dates"><label>起始日<input id="start" type="date"></label><i>–</i><label>截止日<input id="end" type="date"></label></div>
+  <label>主题<select id="topic"><option value="">全部主题</option></select></label>
+  <label>公司<select id="company"><option value="">全部公司</option></select></label>
+  <label>栏目<select id="section"><option value="">全部栏目</option></select></label>
+  <button class="reset" type="reset">重置筛选</button>
+</form>
+<p id="error" class="warning" role="alert" hidden>起始日不能晚于截止日，请重新选择。</p>
+<div class="panels">
+  <section class="sheet">
+    <div class="heading"><h2>提及分布</h2><div class="tabs" role="group" aria-label="统计维度">
+      <button id="topics" aria-pressed="true">主题</button><button id="companies" aria-pressed="false">公司</button>
+    </div></div>
+    <div id="ranking"></div><small><span id="tagCount"></span>点击标签筛选。同一报道可提及多项，按标签分别去重。</small>
+  </section>
+  <section class="sheet">
+    <div class="heading"><h2>每日报道</h2><small id="period"></small></div>
+    <div id="timeline"></div><div id="legend" class="legend"></div><small>按归档日去重，点击柱形筛选当天。斜纹表示无有效归档。</small>
+  </section>
+</div>
+<section class="sheet feed">
+  <div class="heading"><h2>报道明细</h2><small id="status" role="status"></small></div>
+  <div id="reports"></div><button id="more" hidden>继续查看</button>
+</section>
+<footer>仅统计《今日酒讯》已归档的舆情、新闻和行业报道。每个统计范围内按完整原文网址去重，明细保留逐条选稿。标签由关键词匹配，数据仅反映选稿分布，无法衡量全网热度或情绪。</footer>
+</main>
+<script id="data" type="application/json"><!--REPORTS--></script>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const data = JSON.parse(byId('data').textContent).filter(r=>{
+  try{return ['http:', 'https:'].includes(new URL(r.url).protocol);}catch{return false;}
+});
+const sections = {risks:'舆情与风险',news:'相关新闻',peers:'竞对与行业'};
+let kind = 'topic', visible = [], shown = 0;
+const unique = values => [...new Set(values)];
+const size = rows => unique(rows.map(r => r.url)).length;
+function element(tag, text='', name='') {
+  const e = document.createElement(tag);
+  e.className = name;
+  e.textContent = text;
+  return e;
+}
+function addOptions(key, options) {
+  for(const value of options) byId(key).add(new Option(key==='section' ? sections[value] : value, value));
+}
+for(const key of ['topic','company']) addOptions(key,unique(data.flatMap(r=>r[key])).sort((a,b)=>a.localeCompare(b,'zh')));
+addOptions('section',Object.keys(sections));
+const oldest = data.length ? data[data.length-1].day : '', newest = data.length ? data[0].day : '';
+for(const field of ['start','end']) {
+  const input = byId(field);
+  input.min = oldest;
+  input.max = newest;
+  input.defaultValue = field==='start' ? oldest : newest;
+}
+byId('range').textContent = data.length ? oldest+' 至 '+newest : '暂无有效归档';
+
+function filterBy(key,value){
+  byId(key).value = byId(key).value === value ? '' : value;
+  update();
+}
+function rank() {
+  const box = byId('ranking'), urls = new Map();
+  box.replaceChildren();
+  byId('topics').setAttribute('aria-pressed',kind==='topic');
+  byId('companies').setAttribute('aria-pressed',kind==='company');
+  for(const row of visible) for(const label of row[kind]) {
+    if(!urls.has(label)) urls.set(label,new Set());
+    urls.get(label).add(row.url);
+  }
+  const entries = [...urls.entries()].sort((a,b)=>b[1].size-a[1].size);
+  byId('tagCount').textContent = entries.length ? '共 '+entries.length+' 项。' : '';
+  if(!entries.length) box.append(element('p','暂无匹配标签','empty'));
+  for(const [label,links] of entries) {
+    const button = element('button','','rank'), bar = element('i'), fill = element('em');
+    fill.style.width = (100 * links.size / entries[0][1].size)+'%';
+    bar.append(fill);
+    button.append(element('span',label),bar,element('b',links.size));
+    button.setAttribute('aria-pressed',byId(kind).value===label);
+    button.onclick = ()=>filterBy(kind,label);
+    box.append(button);
+  }
+  return entries.length && entries[0][1].size < size(visible) ? entries[0][0] : '';
+}
+function trend(from,to,coverage,focus) {
+  const box = byId('timeline');
+  box.replaceChildren();
+  byId('period').textContent = '';
+  byId('legend').replaceChildren();
+  if(!coverage.size) {box.append(element('p','所选区间无有效归档','empty'));return;}
+  const oneDay = 86400000, last = Date.parse(to), first = Math.max(Date.parse(from),last-29*oneDay);
+  const days = new Map();
+  const iso = t=>new Date(t).toISOString().slice(0,10);
+  for(let t=first;t<=last;t+=oneDay) days.set(iso(t),{all:new Set(),highlight:new Set()});
+  for(const row of visible) {
+    const group = days.get(row.day);
+    if(!group) continue;
+    group.all.add(row.url);
+    if(focus && row[kind].includes(focus)) group.highlight.add(row.url);
+  }
+  const prefix = Date.parse(from) < first ? '末 30 天 · ' : '';
+  byId('period').textContent = prefix+iso(first).slice(5).replace('-','/')+' — '+to.slice(5).replace('-','/');
+  byId('legend').append(element('span','匹配报道'));
+  if(focus) byId('legend').append(element('span','其中提及「'+focus+'」','focus'));
+  const maximum = Math.max(1,...[...days.values()].map(s=>s.all.size));
+  function stem(count,css='') {
+    const group = element('span','','stem '+css),bar = element('i');
+    bar.style.height = (count===null ? 20 : Math.max(2,140*count/maximum))+'px';
+    group.append(element('b',count===null ? '—' : count),bar);
+    return group;
+  }
+  for(const [day,links] of days) {
+    const button = element('button','','day'), pair = element('span','','stems'), recorded = coverage.has(day);
+    button.disabled = !recorded;
+    const detail = focus ? '，其中提及「'+focus+'」'+links.highlight.size+' 篇' : '';
+    button.title = day+'　'+(recorded ? links.all.size+' 篇'+detail:'缺少归档');
+    button.setAttribute('aria-label',button.title);
+    pair.append(stem(recorded ? links.all.size : null));
+    if(recorded && focus) pair.append(stem(links.highlight.size,'focus'));
+    button.append(pair,element('span',day.substring(5).replace('-','/')));
+    button.onclick = ()=>{byId('start').value=byId('end').value=day;update();};
+    box.append(button);
+  }
+  box.scrollLeft = box.scrollWidth;
+}
+function more() {
+  const box = byId('reports');
+  for(const row of visible.slice(shown,shown+15)) {
+    const article = element('article'), meta = element('div','','meta'), link = element('a',row.url);
+    meta.append(element('time',row.day),element('b',sections[row.section],row.section));
+    for(const key of ['company','topic']) for(const tag of row[key]){
+      const button = element('button',tag);
+      button.onclick = ()=>{kind=key;filterBy(key,tag);};
+      button.title = '筛选'+tag;
+      meta.append(button);
+    }
+    link.href = row.url; link.target='_blank'; link.rel='noopener noreferrer';
+    article.append(meta,element('p',row.body),link);
+    box.append(article);
+    shown++;
+  }
+  byId('more').hidden = shown >= visible.length;
+}
+function update() {
+  const from = byId('start').value||oldest, to = byId('end').value||newest;
+  byId('error').hidden = from<=to;
+  const section = byId('section').value;
+  const all = data.filter(r=>r.day>=from && r.day<=to && (!section||r.section===section));
+  const coverage = new Set(all.map(r=>r.day));
+  const needle = byId('search').value.trim().toLowerCase();
+  visible = all.filter(r=>['topic','company'].every(k=>!byId(k).value||r[k].includes(byId(k).value))
+    && (r.body+' '+r.url).toLowerCase().includes(needle));
+  byId('covered').textContent = coverage.size;
+  byId('count').textContent = size(visible);
+  byId('sources').textContent = unique(visible.map(r=>new URL(r.url).hostname)).length;
+  byId('risks').textContent = size(visible.filter(r=>r.section==='risks'));
+  trend(from,to,coverage,rank());
+  shown = 0;
+  byId('reports').replaceChildren();
+  if(!visible.length) byId('reports').append(element('p','暂无匹配报道，请调整筛选条件。','empty'));
+  byId('status').textContent = visible.length+' 条选稿 · '+size(visible)+' 个网址';
+  more();
+}
+byId('topics').onclick = ()=>{kind='topic';update();};
+byId('companies').onclick = ()=>{kind='company';update();};
+byId('more').onclick = more;
+byId('filters').oninput = update;
+byId('filters').onsubmit = event=>event.preventDefault();
+byId('filters').onreset = ()=>{kind='topic';setTimeout(update,0);};
+update();
+</script>
+</html>
