@@ -42,7 +42,7 @@ class PublishTests(unittest.TestCase):
         root = Path(tmp.name)
         for name in ("scripts/history.py", "scripts/trends.py", "template/trends.css", "template/trends.js",
                      "scripts/publish.py", "scripts/render_html.py", "scripts/metrics.py",
-                     "README.md", "template/layout.txt", "template/brief.html", "template/river.svg"):
+                     "README.md", "template/layout.txt", "template/brief.html", "template/cover.webp"):
             (root / name).parent.mkdir(exist_ok=True)
             shutil.copyfile(ROOT / name, root / name)
         (root / "draft.txt").write_text(text, encoding="utf-8")
@@ -60,6 +60,8 @@ class PublishTests(unittest.TestCase):
         page = (root / "daily/latest.html").read_bytes()
         self.assertEqual((root / "daily" / f"{self.today}.html").read_bytes(), page)
         self.assertEqual(page.count(b'class="source"'), 15)
+        self.assertEqual(page.count(b'data:image/webp;base64,'), 1)
+        self.assertEqual(self.draft.splitlines()[1], "📢 声明：本内参内容由AI自动采集网络公开信息总结生成，仅供参考。")
         self.assertIn(b"example.org/1?a=1&amp;b=2", page)
         readme = (root / "README.md").read_text(encoding="utf-8")
         self.assertIn("<!-- DRAFT:START -->\n```text\n" + self.draft + "```\n<!-- DRAFT:END -->", readme)
@@ -95,7 +97,7 @@ class PublishTests(unittest.TestCase):
             "正文含合计": self.draft.replace("第4条内容。", "12款单品合计10000元。"),
             "正文含合计变动": self.draft.replace("第5条内容。", "次高端4款共跌12元。"),
             "缺声明": re.sub(r"^📢 声明：.*\n", "", self.draft, count=1, flags=re.M),
-            "改写声明": self.draft.replace("仅供参考，不构成投资建议", "仅供参考"),
+            "改写声明": self.draft.replace("仅供参考。", "仅供参考，附加文字。"),
             "旧稿": make_draft(self.today - dt.timedelta(days=1)),
             "星期不符": self.draft.replace(f"周{WEEK[weekday]}", f"周{WEEK[(weekday+1)%7]}"),
             "缺一行研判": re.sub(r"📈 股市方面，.*\n", "", self.draft),

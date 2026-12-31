@@ -36,10 +36,21 @@ class HtmlTests(unittest.TestCase):
         links = re.findall(r'<a class="source" href="([^"]+)"[^>]*>.*?<span>(.*?)</span></a>', output)
         self.assertEqual([(html.unescape(a), html.unescape(b)) for a, b in links],
                          [(u, u) for u in self.text.splitlines() if u.startswith("http")])
-        self.assertNotRegex(output, r'<(?:script|img|iframe)\b[^>]* src=')
+        self.assertNotRegex(output, r'<(?:script|iframe)\b[^>]* src=')
+
+    def test_cover_embedded_once_for_offline_reading(self):
+        output = render(self.text)
+        self.assertEqual(output.count("<img "), 1)
+        match = re.search(r'<img [^>]*src="data:image/webp;base64,([^"]+)"', output)
+        self.assertIsNotNone(match)
+        image = base64.b64decode(match[1], validate=True)
+        self.assertEqual(image[8:12], b"WEBP")
+        self.assertEqual(image, (SAMPLE.parents[1] / "template/cover.webp").read_bytes())
+        # The GitHub contents API used by verify_public returns inline data up to 1 MiB.
+        self.assertLess(len(output.encode()), 1024 * 1024)
 
     def test_disclaimer_shown_only_when_present(self):
-        notice = "📢 声明：本内参内容由AI自动采集网络公开信息总结生成，仅供参考，不构成投资建议，请以官方发布为准。"
+        notice = "📢 声明：本内参内容由AI自动采集网络公开信息总结生成，仅供参考。"
         self.assertNotIn('class="disclaimer"', render(self.text))
         new = (self.text.replace("【🧭 今日AI研判】", "【🧭 i茅台研判】")
                .replace("二、💰 今日酒价", "二、💰 终端酒价")

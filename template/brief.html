@@ -33,8 +33,8 @@ nav a.active:after{content:"";position:absolute;left:15%;right:15%;bottom:-5px;b
 .tools #copy:hover{background:var(--spruce)}
 .mast{position:relative;margin-top:20px;isolation:isolate;overflow:hidden;border-radius:14px;box-shadow:0 5px 16px #26392309;background:var(--paper)}
 .cover{display:flex;align-items:center;position:relative;min-height:clamp(188px,16.8vw,216px);overflow:hidden}
-.art{position:absolute;right:0;bottom:0;width:61%;z-index:-1;line-height:0;mask-image:linear-gradient(106deg,transparent 12%,#00000015 17%,#000 36%)}
-.art svg{width:100%;display:block}.art svg>g[mask]{mask:none}
+.art{position:absolute;inset:0 0 0 auto;width:62%;z-index:-1;pointer-events:none;mask-image:linear-gradient(102deg,transparent 5%,#0001 12%,#0008 23%,#000e 33%,#000 40%)}
+.art img{width:100%;height:100%;display:block;object-fit:cover;object-position:76% 20%}
 .nameplate{padding:28px 0 28px 4.5%}
 .eyebrow{display:flex;align-items:center;gap:12px;font:600 11px/1.4 var(--numbers),sans-serif;color:#8a6936;letter-spacing:.28em;margin-bottom:13px}
 .eyebrow:before{content:"";background:#b7945d;width:34px;height:1px}
@@ -117,10 +117,13 @@ input{width:197px;min-width:0;border:none;outline:none!important;background:tran
   .topic .icon{align-self:center}.panel{padding:20px 22px}.nameplate{padding-left:4%}
   .bar-row{grid-template-columns:106px 44px minmax(65px,1fr) 30px;gap:7px;font-size:13px}
 }
+@media screen and (min-width:601px) and (max-width:1000px){
+  .art{width:63%;mask-image:linear-gradient(102deg,transparent 10%,#0001 17%,#0009 31%,#000 47%)}
+}
 @media(max-width:920px){
   .stats{padding:20px 0}.stats>div{padding-left:15px}.stats dt{letter-spacing:0;font-size:12px}
   .stats dd{font-size:22px}.stats .move{font-size:13px;margin-left:7px}.stats small{font-size:11px;margin-left:3px}
-  .counts{gap:17px}.cover{min-height:196px}.nameplate{padding:23px 0 23px 4%}.art{width:67%}
+  .counts{gap:17px}.cover{min-height:196px}.nameplate{padding:23px 0 23px 4%}
   h1{font-size:53px}.date{font-size:13px;gap:5px}.stamp{font-size:13px}
   .tools button{padding:0 9px}.tools button span{display:none}.toolbar{gap:6px}.overview{display:flex;flex-direction:column}.thought{display:grid;grid-template-columns:118px 1fr 14px}.thought>.icon{display:block}
   .wine .rows{display:grid;grid-template-columns:1fr 1fr;grid-auto-flow:column;grid-template-rows:repeat(6,1fr);column-gap:32px}.wine .bar-row:nth-child(n){border:none}
@@ -151,9 +154,10 @@ input{width:197px;min-width:0;border:none;outline:none!important;background:tran
   .wine .bar-row:nth-child(5),.wine .bar-row:nth-child(9){border-bottom:1px dashed var(--line)}
   .foot{flex-wrap:wrap;gap:8px;font-size:12px;padding:6px 0 26px}
 }
-@media(max-width:600px){
-  .mast{border-radius:11px}.cover{height:calc(124px + 33vw);align-items:flex-start}
-  .art{width:104%;right:-2%;mask-image:none}.nameplate{padding:20px 0 0 6%}.date{margin-top:9px;gap:5px}.date b{display:inline}.date .icon{display:none}
+@media screen and (max-width:600px){
+  .mast{border-radius:11px}.cover{flex-direction:column;align-items:stretch}
+  .art{order:2;position:relative;inset:auto;width:100%;aspect-ratio:3/1;mask-image:linear-gradient(180deg,transparent,#000d 12%,#000 22%)}
+  .nameplate{padding:20px 0 10px 6%}.date{margin-top:9px;gap:5px}.date b{display:inline}.date .icon{display:none}
   .eyebrow{margin-bottom:5px;letter-spacing:.2em}.eyebrow:before{width:21px}h1{font-size:clamp(42px,11.4vw,61px)}
   .stamp{font-size:12px;padding:2px 1px;border-width:1.5px}
   .stats dd{font-size:clamp(19px,5.5vw,26px)}.stats dt{font-size:11px}.stats .move{font-size:12px;margin-left:6px}.stats small{font-size:11px}
@@ -171,7 +175,8 @@ input{width:197px;min-width:0;border:none;outline:none!important;background:tran
   *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
   html,body{background:white;font-size:10pt}
   .wrap{width:100%}.top,.ready .js:not([hidden]),.foot a,.thought>.icon,#notice,#plain,#empty{display:none!important}
-  .mast{margin:0;break-inside:avoid}.cover{min-height:0;height:165px;align-items:center}.art{width:67%}
+  .mast{margin:0;break-inside:avoid}.cover{min-height:0;height:165px;align-items:center}
+  .art{width:63%;mask-image:linear-gradient(102deg,transparent 9%,#0001 17%,#0009 31%,#000 45%)}
   .nameplate{padding:0 0 0 22px}h1{font-size:44px}.date{font-size:10px;margin-top:10px}
   .stats{gap:0;padding:12px 0}.stats dt{font-size:9px}
   .stats>div{padding-left:10px!important}.stats dd{font-size:18px}.stats .move{margin-left:4px;font-size:10px}
@@ -225,7 +230,7 @@ $trends_css
 <div id="plain" hidden><label>纯文本原稿（可全选复制）<textarea readonly id="original">$raw</textarea></label></div>
 <header class="mast">
 <div class="cover">
-<div class="art" aria-hidden="true">$art</div>
+<div class="art" aria-hidden="true"><img alt="" width="2172" height="724" src="data:image/webp;base64,$cover"></div>
 <div class="nameplate">
 <p class="eyebrow" lang="en">iMOUTAI INSIDER</p>
 <div class="title"><h1>i茅台内参</h1><span class="stamp">早报</span></div>

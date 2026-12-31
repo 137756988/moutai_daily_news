@@ -33,7 +33,8 @@ class TrendTests(unittest.TestCase):
         self.assertIn("12/29　飞天茅台 1,755 元", page)
         self.assertIn('<b class="fall">-15 元</b>', page)
         self.assertIn("今日上涨的 7 款酒中，<strong>4 款</strong>仍低于上周同日", page)
-        self.assertNotRegex(page, r'<(?:script|img|iframe|link)\b[^>]* (?:src|href)=')
+        self.assertNotRegex(page, r'<(?:script|iframe|link)\b[^>]* (?:src|href)=')
+        self.assertNotRegex(page, r'<img\b[^>]* (?:src|srcset)=(?!"data:image/webp;base64,)')
         ids = re.findall(r' id="([^"]+)"', page)
         self.assertEqual(len(ids), len(set(ids)))
 

@@ -1,5 +1,6 @@
 """把已核验的五板块成稿排成单文件 HTML。只读本地模板，图表缺数时保留原文。"""
 import argparse
+import base64
 import datetime as dt
 import re
 from html import escape as esc
@@ -179,7 +180,7 @@ def render(draft):
     return Template((TEMPLATE / "brief.html").read_text(encoding="utf-8")).substitute(
         iso=day.isoformat(), date=day.strftime("%Y年%m月%d日"), weekday=weekday, clock=stamp[-5:],
         disclaimer=f'<p class="disclaimer">{esc(notice)}</p>' if notice else "",
-        nav="".join(menu), art=(TEMPLATE / "river.svg").read_text(encoding="utf-8").strip(),
+        nav="".join(menu), cover=base64.b64encode((TEMPLATE / "cover.webp").read_bytes()).decode("ascii"),
         stats=quote_tiles(stocks, prices, quotes, close_date, equities), summary="".join(highlights),
         week=dashboard, week_nav='<a href="#trends">趋势</a>' if dashboard else "",
         trends_css=(TEMPLATE / "trends.css").read_text(encoding="utf-8"),

@@ -28,7 +28,7 @@ NAME = "i茅台内参"
 LEGACY_NAMES = ("今日酒讯",)
 RENAMED = datetime.date(2026, 12, 31)
 SUMMARY_HEAD = "【🧭 i茅台研判】"
-DISCLAIMER = "📢 声明：本内参内容由AI自动采集网络公开信息总结生成，仅供参考，不构成投资建议，请以官方发布为准。"
+DISCLAIMER = "📢 声明：本内参内容由AI自动采集网络公开信息总结生成，仅供参考。"
 TITLE_RE = re.compile(rf"📡 {NAME} \| 🗓 (\d{{4}})年(\d{{2}})月(\d{{2}})日（周([一二三四五六日])）")
 WEEKDAYS = "一二三四五六日"
 BEIJING = datetime.timezone(datetime.timedelta(hours=8))
