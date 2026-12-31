@@ -17,6 +17,7 @@ from scripts.render_html import parse, render
 
 
 DAY30 = dt.date(2026, 12, 30)
+DAY31 = DAY30 + DAY
 TEXT = (ROOT / "daily/2026-12-30.txt").read_text(encoding="utf-8").rstrip()
 GROUPS = parse(TEXT)[1]
 SOURCE = json.loads((ROOT / "data/history.json").read_text(encoding="utf-8"))
@@ -27,14 +28,14 @@ class MonthlyTests(unittest.TestCase):
         self.assertEqual(len(SOURCE["symbols"]), 6)
         self.assertEqual(len(SOURCE["prices"]), 12)
         self.assertTrue(set(SOURCE["symbols"]) <= SOURCE["sources"].keys())
-        self.assertEqual(SOURCE["dates"], [str(DAY30-i*DAY) for i in range(33,-1,-1)])
+        self.assertEqual(SOURCE["dates"], [str(DAY31-i*DAY) for i in range(34,-1,-1)])
         self.assertEqual(set(SOURCE["dates"]), set(SOURCE["articles"]))
         self.assertEqual(set(SOURCE["closes"]), {str(d) for d in
-                         (DAY30-i*DAY for i in range(1,38)) if d.weekday()<5})
+                         (DAY31-i*DAY for i in range(1,39)) if d.weekday()<5})
         for day, values in SOURCE["closes"].items():
             self.assertEqual((len(values), len(SOURCE["rates"][day])), (6,6))
             self.assertTrue(all(n>0 for n in values))
-        self.assertTrue(all(len(p)==34 and min(p)>0 for p in SOURCE["prices"].values()))
+        self.assertTrue(all(len(p)==35 and min(p)>0 for p in SOURCE["prices"].values()))
 
     def test_rolling_basis_and_ex_date(self):
         points, daily, events, peers = load_month(DAY30, GROUPS, parse)
@@ -45,7 +46,7 @@ class MonthlyTests(unittest.TestCase):
         self.assertEqual(len(peers),4)
         self.assertEqual(events[0]['date'],'2026-12-18')
         self.assertEqual(len(daily),31)
-        self.assertEqual([daily[d]['精品茅台'] for d in daily], SOURCE["prices"]["精品茅台"][-31:])
+        self.assertEqual([daily[d]['精品茅台'] for d in daily], SOURCE["prices"]["精品茅台"][-32:-1])
         page = render(TEXT)
         for value in ("+4.54%", "+7.69%", "12/18 贵州茅台除息 25.60 元/股", "月度酒价", "较30天前"):
             self.assertIn(value, page)
@@ -102,8 +103,8 @@ class MonthlyTests(unittest.TestCase):
             self.assertEqual(before,draft.read_bytes())
             with closing(sqlite3.connect(root/"local/jiuxun.sqlite3")) as db:
                 self.assertEqual(db.execute("SELECT COUNT(*) FROM stories").fetchone()[0],45)
-                self.assertEqual(db.execute("SELECT COUNT(*) FROM wine_prices").fetchone()[0],408)
-                self.assertEqual(db.execute("SELECT COUNT(*) FROM stock_quotes").fetchone()[0],162)
+                self.assertEqual(db.execute("SELECT COUNT(*) FROM wine_prices").fetchone()[0],len(SOURCE["dates"])*12)
+                self.assertEqual(db.execute("SELECT COUNT(*) FROM stock_quotes").fetchone()[0],len(SOURCE["closes"])*6)
             desk = root/"local/desk.html"
             self.assertIn("舆情与行业工作台",desk.read_text(encoding="utf8"))
             previous = desk.read_bytes()

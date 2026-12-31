@@ -91,7 +91,7 @@ class PublishTests(unittest.TestCase):
     def test_rejects_before_writing(self):
         weekday = self.today.weekday()
         bad = {
-            "研判含分档总价": self.draft.replace("今日酒价方面，", "今日酒价方面，高端总价跌5元。"),
+            "研判含分档总价": self.draft.replace("终端酒价方面，", "终端酒价方面，高端总价跌5元。"),
             "正文含合计": self.draft.replace("第4条内容。", "12款单品合计10000元。"),
             "正文含合计变动": self.draft.replace("第5条内容。", "次高端4款共跌12元。"),
             "旧稿": make_draft(self.today - dt.timedelta(days=1)),
@@ -129,7 +129,7 @@ class PublishTests(unittest.TestCase):
     def test_public_verification(self, sleep):
         expected = self.draft.encode()
         filename = f"{self.today}.txt"
-        message = f"brief: {self.today} 今日酒讯成稿\n\n" + self.draft.rstrip()
+        message = f"brief: {self.today} i茅台内参成稿\n\n" + self.draft.rstrip()
 
         def response(msg):
             return io.BytesIO(json.dumps([{"commit": {"message": msg}}]).encode())

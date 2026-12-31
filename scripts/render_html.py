@@ -17,9 +17,10 @@ else:
     from trends import distribution, spark, trends
 
 TEMPLATE = Path(__file__).resolve().parents[1] / "template"
+LEGACY_SECTION_TITLES = {1: {"今日酒价"}}
 SECTIONS = (
     ("stocks", "股价及市场行情", "股市", "行情"),
-    ("prices", "今日酒价", "酒价", "酒价"),
+    ("prices", "终端酒价", "酒价", "酒价"),
     ("risks", "舆情与风险信号", "舆情与风险", "舆情"),
     ("news", "相关新闻", "新闻", "新闻"),
     ("peers", "竞对与行业", "竞对与行业", "竞对"),
@@ -38,7 +39,8 @@ def parse(draft):
     for line in lines[2:-1]:
         heading = re.fullmatch(r"(?:━━━ )?[一二三四五]、\S+\s+(.+?)(?: ━━━)?", line)
         if heading:
-            if len(groups) >= 5 or heading[1] != SECTIONS[len(groups)][1]:
+            if len(groups) >= 5 or (heading[1] != SECTIONS[len(groups)][1]
+                                    and heading[1] not in LEGACY_SECTION_TITLES.get(len(groups), ())):
                 raise ValueError("网页板块标题与成稿不一致")
             groups.append([])
         elif not groups:

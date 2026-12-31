@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#143f39">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-<title>今日酒讯 · $date（周$weekday）</title>
+<title>i茅台内参 · $date（周$weekday）</title>
 <style>
 :root{--jade:#103e38;--spruce:#1e5950;--gold:#95703d;--red:#bb402e;--green:#107765;--text:#223633;--muted:#5c6d67;--paper:#fbf8ef;--line:#e7e5d9;--serif:"Songti SC","STSong","Noto Serif CJK SC","Source Han Serif SC","SimSun",serif;--sans:"PingFang SC","Microsoft Yahei","Noto Sans CJK SC",sans-serif;--numbers:"Helvetica Neue",Arial;--wrap:1168px;--pad:clamp(18px,4vw,64px)}
 *{box-sizing:border-box}html{scroll-padding-top:88px;scroll-behavior:smooth}
@@ -226,8 +226,8 @@ $trends_css
 <div class="cover">
 <div class="art" aria-hidden="true">$art</div>
 <div class="nameplate">
-<p class="eyebrow" lang="en">BAIJIU DAILY</p>
-<div class="title"><h1>今日酒讯</h1><span class="stamp">早报</span></div>
+<p class="eyebrow" lang="en">iMOUTAI INSIDER</p>
+<div class="title"><h1>i茅台内参</h1><span class="stamp">早报</span></div>
 <div class="date"><time datetime="$iso">$date</time><b>星期$weekday</b><i></i><svg class="icon" aria-hidden="true"><use href="#i-time"/></svg><span>截至 $clock</span></div>
 </div>
 </div>
@@ -236,7 +236,7 @@ $stats
 $week
 <div class="overview" id="overview">
 <section class="panel">
-<div class="panel-title"><h2><svg class="icon" aria-hidden="true"><use href="#i-star"/></svg>今日研判<span class="ai">AI</span></h2></div>
+<div class="panel-title"><h2><svg class="icon" aria-hidden="true"><use href="#i-star"/></svg>i茅台研判<span class="ai">AI</span></h2></div>
 <div class="summary">$summary</div>
 </section>
 $charts
@@ -320,7 +320,7 @@ $charts
       if (!done) {box.scrollIntoView();notify('请选择原稿并复制');return;}
       box.hidden = true;
     }
-    notify('已复制完整酒讯和来源链接');
+    notify('已复制完整内参和来源链接');
   });
   document.documentElement.classList.add('ready');
   mark();

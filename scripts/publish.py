@@ -24,7 +24,11 @@ README = ROOT / "README.md"
 DAILY = ROOT / "daily"
 START = "<!-- DRAFT:START -->"
 END = "<!-- DRAFT:END -->"
-TITLE_RE = re.compile(r"📡 今日酒讯 \| 🗓 (\d{4})年(\d{2})月(\d{2})日（周([一二三四五六日])）")
+NAME = "i茅台内参"
+LEGACY_NAMES = ("今日酒讯",)
+RENAMED = datetime.date(2026, 12, 31)
+SUMMARY_HEAD = "【🧭 i茅台研判】"
+TITLE_RE = re.compile(rf"📡 {NAME} \| 🗓 (\d{{4}})年(\d{{2}})月(\d{{2}})日（周([一二三四五六日])）")
 WEEKDAYS = "一二三四五六日"
 BEIJING = datetime.timezone(datetime.timedelta(hours=8))
 API = "https://api.github.com/repos/137756988/moutai_daily_news"
@@ -48,7 +52,7 @@ def validate(draft: str, today: datetime.date) -> None:
         fail("成稿为空")
     m = TITLE_RE.fullmatch(lines[0])
     if not m:
-        fail("首行应为「📡 今日酒讯 | 🗓️ YYYY年MM月DD日（周X）」")
+        fail(f"首行应为「📡 {NAME} | 🗓️ YYYY年MM月DD日（周X）」")
     try:
         date = datetime.date(*map(int, m.groups()[:3]))
     except ValueError:
@@ -68,10 +72,10 @@ def validate(draft: str, today: datetime.date) -> None:
         fail("五个板块的标题或顺序与 template/layout.txt 不符")
     summary = [line for line in lines[1:positions[0]] if line.strip()]
     prefixes = [line.split("<", 1)[0] for line in template if "<第" in line]
-    if (len(summary) != 6 or summary[0] != "【🧭 今日AI研判】" or len(prefixes) != 5
+    if (len(summary) != 6 or summary[0] != SUMMARY_HEAD or len(prefixes) != 5
             or any(not line.startswith(prefix) or not line[len(prefix):].strip()
                    for prefix, line in zip(prefixes, summary[1:]))):
-        fail("请按模板保留今日AI研判标题及五行研判")
+        fail("请按模板保留i茅台研判标题及五行研判")
     # 只检查酒价研判和正文，避免将其他新闻的原始统计或网址误判为酒价合计。
     for line in [summary[2], *lines[positions[1]+1:positions[2]]]:
         compact = "".join(line.split())
@@ -114,8 +118,11 @@ def verify_public(filename: str, expected: bytes, webpage: bytes = None) -> None
             if not isinstance(message, str):
                 raise ValueError("未取得提交说明")
             subject, separator, body = message.partition("\n\n")
-            if re.fullmatch(r"\d{4}-\d{2}-\d{2}\.txt", filename) and subject != f"brief: {filename[:-4]} 今日酒讯成稿":
-                raise ValueError("最新提交标题与该期成稿不符")
+            if re.fullmatch(r"\d{4}-\d{2}-\d{2}\.txt", filename):
+                date = datetime.date.fromisoformat(filename[:-4])
+                names = (NAME,) if date >= RENAMED else (NAME, *LEGACY_NAMES)
+                if subject not in {f"brief: {date} {name}成稿" for name in names}:
+                    raise ValueError("最新提交标题与该期成稿不符")
             if not subject or not separator or (body.rstrip("\n") + "\n").encode("utf-8") != expected:
                 raise ValueError("最新提交正文与本地文件不一致")
             if webpage is not None:
@@ -215,9 +222,9 @@ def main() -> None:
         return
 
     if args.html_only:
-        commit_files(paths, f"web: {date} 今日酒讯网页版", b"")
+        commit_files(paths, f"web: {date} {NAME}网页版", b"")
     else:
-        commit_files(paths, f"brief: {date} 今日酒讯成稿", payload)
+        commit_files(paths, f"brief: {date} {NAME}成稿", payload)
     if not args.no_push:
         git("push", "origin", "main")
         print("[publish] 已推送 origin/main")
