@@ -36,7 +36,12 @@ def parse(draft):
     groups = []
     summary = []
     lines = [s.strip() for s in draft.splitlines() if s.strip()]
-    for line in lines[2:-1]:
+    start = 1
+    if start < len(lines) and lines[start].startswith("📢 声明："):
+        start += 1
+    if start < len(lines) and re.fullmatch(r"【[^【】]+】", lines[start]):
+        start += 1
+    for line in lines[start:-1]:
         heading = re.fullmatch(r"(?:━━━ )?[一二三四五]、\S+\s+(.+?)(?: ━━━)?", line)
         if heading:
             if len(groups) >= 5 or (heading[1] != SECTIONS[len(groups)][1]
@@ -170,8 +175,10 @@ def render(draft):
         parts = "".join(article(idx, *entry) for idx, entry in enumerate(group, 1))
         articles.append(f'<section class="section" id="{key}" aria-labelledby="h-{key}">'
                         f'<h2 id="h-{key}"><span class="sect-no">0{n}</span>{title}</h2><ol>{parts}</ol></section>')
+    notice = next((line.strip() for line in draft.splitlines() if line.strip().startswith("📢 声明：")), "")
     return Template((TEMPLATE / "brief.html").read_text(encoding="utf-8")).substitute(
         iso=day.isoformat(), date=day.strftime("%Y年%m月%d日"), weekday=weekday, clock=stamp[-5:],
+        disclaimer=f'<p class="disclaimer">{esc(notice)}</p>' if notice else "",
         nav="".join(menu), art=(TEMPLATE / "river.svg").read_text(encoding="utf-8").strip(),
         stats=quote_tiles(stocks, prices, quotes, close_date, equities), summary="".join(highlights),
         week=dashboard, week_nav='<a href="#trends">趋势</a>' if dashboard else "",

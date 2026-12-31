@@ -94,6 +94,8 @@ class PublishTests(unittest.TestCase):
             "研判含分档总价": self.draft.replace("终端酒价方面，", "终端酒价方面，高端总价跌5元。"),
             "正文含合计": self.draft.replace("第4条内容。", "12款单品合计10000元。"),
             "正文含合计变动": self.draft.replace("第5条内容。", "次高端4款共跌12元。"),
+            "缺声明": re.sub(r"^📢 声明：.*\n", "", self.draft, count=1, flags=re.M),
+            "改写声明": self.draft.replace("仅供参考，不构成投资建议", "仅供参考"),
             "旧稿": make_draft(self.today - dt.timedelta(days=1)),
             "星期不符": self.draft.replace(f"周{WEEK[weekday]}", f"周{WEEK[(weekday+1)%7]}"),
             "缺一行研判": re.sub(r"📈 股市方面，.*\n", "", self.draft),

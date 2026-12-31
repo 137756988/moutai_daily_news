@@ -38,6 +38,17 @@ class HtmlTests(unittest.TestCase):
                          [(u, u) for u in self.text.splitlines() if u.startswith("http")])
         self.assertNotRegex(output, r'<(?:script|img|iframe)\b[^>]* src=')
 
+    def test_disclaimer_shown_only_when_present(self):
+        notice = "📢 声明：本内参内容由AI自动采集网络公开信息总结生成，仅供参考，不构成投资建议，请以官方发布为准。"
+        self.assertNotIn('class="disclaimer"', render(self.text))
+        new = (self.text.replace("【🧭 今日AI研判】", "【🧭 i茅台研判】")
+               .replace("二、💰 今日酒价", "二、💰 终端酒价")
+               .replace("\n\n【🧭 i茅台研判】", "\n" + notice + "\n\n【🧭 i茅台研判】", 1))
+        out = render(new)
+        self.assertIn('<p class="disclaimer">' + notice + "</p>", out)
+        self.assertEqual(out.count('class="source"'), 15)
+        self.assertEqual(out.count('class="bar-row '), 18)
+
     def test_missing_or_conflicting_data(self):
         broken = self.text.replace('四涨八跌', '三涨九跌').replace('12月25日收盘，', '12月24日收盘，', 1)
         result = render(broken)

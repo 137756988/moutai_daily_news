@@ -28,6 +28,7 @@ NAME = "i茅台内参"
 LEGACY_NAMES = ("今日酒讯",)
 RENAMED = datetime.date(2026, 12, 31)
 SUMMARY_HEAD = "【🧭 i茅台研判】"
+DISCLAIMER = "📢 声明：本内参内容由AI自动采集网络公开信息总结生成，仅供参考，不构成投资建议，请以官方发布为准。"
 TITLE_RE = re.compile(rf"📡 {NAME} \| 🗓 (\d{{4}})年(\d{{2}})月(\d{{2}})日（周([一二三四五六日])）")
 WEEKDAYS = "一二三四五六日"
 BEIJING = datetime.timezone(datetime.timedelta(hours=8))
@@ -61,6 +62,8 @@ def validate(draft: str, today: datetime.date) -> None:
         fail(f"标题日期 {date} 与北京时间今天 {today} 不符")
     if WEEKDAYS[date.weekday()] != m[4]:
         fail(f"星期不符：{date} 是周{WEEKDAYS[date.weekday()]}")
+    if len(lines) < 2 or lines[1] != DISCLAIMER:
+        fail(f"标题下一行应为声明：「{DISCLAIMER}」")
     if any(s in draft for s in ("```", START, END, "<原始URL>", "HH:MM", "<第1行：", "暂无今日成稿")):
         fail("成稿含占位文字、代码围栏或 README 控制标记")
 
@@ -70,7 +73,7 @@ def validate(draft: str, today: datetime.date) -> None:
     positions = [i for i, line in enumerate(lines) if heading.match(line) or line.startswith("━━━")]
     if len(headings) != 5 or [lines[i] for i in positions] != headings:
         fail("五个板块的标题或顺序与 template/layout.txt 不符")
-    summary = [line for line in lines[1:positions[0]] if line.strip()]
+    summary = [line for line in lines[2:positions[0]] if line.strip()]
     prefixes = [line.split("<", 1)[0] for line in template if "<第" in line]
     if (len(summary) != 6 or summary[0] != SUMMARY_HEAD or len(prefixes) != 5
             or any(not line.startswith(prefix) or not line[len(prefix):].strip()
