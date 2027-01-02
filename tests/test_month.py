@@ -28,14 +28,16 @@ class MonthlyTests(unittest.TestCase):
         self.assertEqual(len(SOURCE["symbols"]), 6)
         self.assertEqual(len(SOURCE["prices"]), 12)
         self.assertTrue(set(SOURCE["symbols"]) <= SOURCE["sources"].keys())
-        self.assertEqual(SOURCE["dates"], [str(DAY31-i*DAY) for i in range(34,-1,-1)])
+        first = dt.date(2026, 11, 27)
+        last = dt.date.fromisoformat(SOURCE["as_of"])
+        self.assertEqual(SOURCE["dates"], [str(first + i*DAY) for i in range((last-first).days + 1)])
         self.assertEqual(set(SOURCE["dates"]), set(SOURCE["articles"]))
         self.assertEqual(set(SOURCE["closes"]), {str(d) for d in
                          (DAY31-i*DAY for i in range(1,39)) if d.weekday()<5})
         for day, values in SOURCE["closes"].items():
             self.assertEqual((len(values), len(SOURCE["rates"][day])), (6,6))
             self.assertTrue(all(n>0 for n in values))
-        self.assertTrue(all(len(p)==35 and min(p)>0 for p in SOURCE["prices"].values()))
+        self.assertTrue(all(len(p)==len(SOURCE["dates"]) and min(p)>0 for p in SOURCE["prices"].values()))
 
     def test_rolling_basis_and_ex_date(self):
         points, daily, events, peers = load_month(DAY30, GROUPS, parse)
@@ -46,7 +48,8 @@ class MonthlyTests(unittest.TestCase):
         self.assertEqual(len(peers),4)
         self.assertEqual(events[0]['date'],'2026-12-18')
         self.assertEqual(len(daily),31)
-        self.assertEqual([daily[d]['精品茅台'] for d in daily], SOURCE["prices"]["精品茅台"][-32:-1])
+        end = SOURCE["dates"].index(str(DAY30)) + 1
+        self.assertEqual([daily[d]['精品茅台'] for d in daily], SOURCE["prices"]["精品茅台"][end-31:end])
         page = render(TEXT)
         for value in ("+4.54%", "+7.69%", "12/18 贵州茅台除息 25.60 元/股", "月度酒价", "较30天前"):
             self.assertIn(value, page)
@@ -57,6 +60,17 @@ class MonthlyTests(unittest.TestCase):
         for series in page.split('id="month-product-')[1:]:
             block = series.split('</svg>')[0]
             self.assertEqual(block.count('data-readout='), 31)
+
+    def test_new_year_prices_without_a_daily_issue(self):
+        page = render((ROOT / "daily/2027-01-02.txt").read_text(encoding="utf-8"))
+        pos = SOURCE["dates"].index("2027-01-01")
+        self.assertIn("/2027-01-01/", SOURCE["articles"]["2027-01-01"])
+        for name, prices in SOURCE["prices"].items():
+            # 周图和月图都要有实价，缺价时也会有日期刻度。
+            label = f'data-readout="01/01　{name} {prices[pos]:,} 元 / 瓶'
+            self.assertEqual(page.count(label), 2, name)
+        self.assertEqual(page.count('data-readout="01/01　飞天茅台 1,758 元 / 瓶　当日 +2 元"'), 2)
+        self.assertEqual(page.count('data-readout="01/02　飞天茅台 1,761 元 / 瓶　当日 +3 元"'), 2)
 
     def test_sunday_baseline_is_previous_friday(self):
         day = DAY30 - DAY
